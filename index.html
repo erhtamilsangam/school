@@ -47,6 +47,18 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
 .bar span{position:absolute;top:-18px;left:0;right:0;text-align:center;font-size:11px;color:var(--mu)}
 pre.msg{white-space:pre-wrap;background:#f7f8fc;border-radius:10px;padding:12px;font-family:inherit;font-size:14px}
 .spin{color:var(--mu);padding:20px;text-align:center}
+
+.nw{white-space:nowrap}.lp{padding:2px 6px;margin-right:2px}
+@media (max-width:600px){
+ main{padding:10px}.card{padding:12px}
+ .hm{display:none}
+ td,th{padding:7px 4px;font-size:13px}
+ .seg{gap:3px}.seg button{min-width:38px;min-height:38px;padding:6px 4px;font-size:13px}
+ .stu{gap:8px}.stu .nm{font-size:14px}
+ header .t{font-size:15px}header #who{display:none}
+ .kpi .v{font-size:22px}
+ .lp{padding:1px 4px;font-size:10px;margin-right:1px}
+}
 </style></head>
 <body>
 <header id="hdr" style="display:none"><img src="https://storage.tally.so/0316e25b-1e73-445a-865c-eeebde5b93a2/ERHTS_Logo.png" alt="ERH Tamil School"><div><div class="t">ERH Tamil School</div><div class="s">Attendance · 2026-27</div></div><div class="sp"></div><span id="who" class="s"></span><button onclick="doLogout()">Logout</button></header>
@@ -124,8 +136,8 @@ function setAv(d,k){S.data.myAvailability[d]=k;vAvail();call('setAvailability',S
 function vDash(){$('app').innerHTML='<div class="spin">Loading dashboard…</div>';call('dashboard',S.token,S.date).then(function(d){S.dash=d;var t=d.totals;
  var h='<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Dashboard</h2>'+dateSel()+'</div></div><div class="kpis">'+
  kp('Students',t.students)+kp('Present',t.present,'var(--ok)')+kp('Absent',t.absent+' <span class="muted">('+t.informed+' informed)</span>')+kp('Late',t.late,'var(--wa)')+kp('Marked',t.marked+'/'+t.students)+'</div>';
- h+='<div class="card" style="margin-top:14px"><h3>By class</h3><table><tr><th>Class</th><th>Session / teacher</th><th>Present</th><th>Absent</th><th>Late</th><th>Status</th></tr>';
- d.perClass.forEach(function(c){h+='<tr><td>'+c.cls+'</td><td>'+(c.session!==c.cls?'<span class="pill comb">'+c.session+'</span><br>':'')+'<span class="muted">'+(c.teachers.map(nameOf).join(', ')||'—')+(c.mode==='Online'?' · online':'')+'</span></td><td>'+(c.marked?c.present+'/'+c.total:'–')+'</td><td>'+(c.marked?c.absent:'–')+'</td><td>'+(c.marked?c.late:'–')+'</td><td>'+(c.marked?'<span class="pill P">✓ '+c.markedAt+'</span>':'<span class="pill L">Not marked</span>')+'</td></tr>'});
+ h+='<div class="card" style="margin-top:14px"><h3>By class</h3><table><tr><th>Class</th><th class="hm">Teacher</th><th>Present</th><th>Absent</th><th>Late</th><th>Status</th></tr>';
+ d.perClass.forEach(function(c){h+='<tr><td><span class="nw">'+c.cls+'</span>'+(c.session!==c.cls?'<br><span class="pill comb" title="'+c.session+'">Combined</span>':'')+'</td><td class="hm"><span class="muted">'+(c.teachers.map(nameOf).join(', ')||'—')+(c.mode==='Online'?' · online':'')+'</span></td><td>'+(c.marked?c.present+'/'+c.total:'–')+'</td><td>'+(c.marked?c.absent:'–')+'</td><td>'+(c.marked?c.late:'–')+'</td><td>'+(c.marked?'<span class="pill P nw">✓ '+c.markedAt+'</span>':'<span class="pill L nw">Not marked</span>')+'</td></tr>'});
  h+='</table></div><div class="row" style="align-items:stretch"><div class="card" style="flex:1;min-width:260px"><h3>🚩 Needs attention</h3>'+al('Below 80%',d.alerts.low,function(x){return x.pct+'% of '+x.n})+al('3+ weeks absent (not informed)',d.alerts.streak,function(x){return x.weeks+' weeks'})+al('Late 3+ times',d.alerts.late,function(x){return x.times+'×'})+'</div>';
  h+='<div class="card" style="flex:1;min-width:260px"><h3>Attendance trend</h3>'+(d.trend.length?'<div class="bar">'+d.trend.map(function(x){return '<div style="height:'+Math.max(x.pct,4)+'%" title="'+x.date+'"><span>'+x.pct+'%</span></div>'}).join('')+'</div><div class="muted" style="margin-top:6px">Last '+d.trend.length+' Saturdays</div>':'<p class="muted">No data yet.</p>')+'</div></div>';
  h+='<div class="card"><h3>Absent today</h3>'+(d.absentees.length?'<table>'+d.absentees.map(function(a){return '<tr><td>'+esc(a.name)+'</td><td>'+a.cls+'</td><td>'+(a.informed?'<span class="pill AI">informed</span>':'<span class="pill A">not informed</span>')+'</td></tr>'}).join('')+'</table>':'<p class="muted">None.</p>')+
@@ -193,9 +205,9 @@ function vTDash(){$('app').innerHTML='<div class="spin">Loading your dashboard�
   h+='<div class="card"><h2 style="margin:0">'+esc(c.cls)+'</h2><div class="muted">'+c.count+' students · '+c.sessions+' Saturdays marked</div></div>';
   h+='<div class="kpis">'+kp('Average attendance',c.avg==null?'–':c.avg+'%','var(--ok)')+kp('Below 80%',lowN,lowN?'var(--no)':'')+kp('3+ weeks absent',stN,stN?'var(--no)':'')+'</div>';
   h+='<div class="card" style="margin-top:14px"><h3>Trend</h3>'+(c.trend.length?'<div class="bar">'+c.trend.map(function(x){return '<div style="height:'+Math.max(x.pct,4)+'%" title="'+x.date+'"><span>'+x.pct+'%</span></div>'}).join('')+'</div><div class="muted" style="margin-top:6px">Last '+c.trend.length+' Saturdays</div>':'<p class="muted">No attendance marked yet.</p>')+'</div>';
-  h+='<div class="card"><h3>Students</h3><div style="overflow-x:auto"><table><tr><th>Name</th><th>Attendance</th><th>Absent</th><th>Late</th><th>Last '+d.last4.length+' Sat</th></tr>';
+  h+='<div class="card"><h3>Students</h3><div style="overflow-x:auto"><table><tr><th>Name</th><th>Attendance</th><th>Abs.</th><th>Late</th><th class="nw">Last '+d.last4.length+'</th></tr>';
   c.students.forEach(function(s){var warn=(s.pct!=null&&s.n>=3&&s.pct<80)||s.streak>=3;
-   h+='<tr><td>'+(warn?'🚩 ':'')+esc(s.name)+'</td><td>'+(s.pct==null?'<span class="muted">–</span>':'<span class="pill '+(s.pct>=80?'P':s.pct>=60?'L':'A')+'">'+s.pct+'%</span>')+'</td><td>'+s.absent+'</td><td>'+s.late+'</td><td>'+s.last.map(function(k){return k?'<span class="pill '+k+'" style="padding:2px 6px">'+(k==='AI'?'A·i':k)+'</span>':'<span class="pill X" style="padding:2px 6px">·</span>'}).join(' ')+'</td></tr>'});
+   h+='<tr><td>'+(warn?'🚩 ':'')+esc(s.name)+'</td><td>'+(s.pct==null?'<span class="muted">–</span>':'<span class="pill '+(s.pct>=80?'P':s.pct>=60?'L':'A')+'">'+s.pct+'%</span>')+'</td><td>'+s.absent+'</td><td>'+s.late+'</td><td class="nw">'+s.last.map(function(k){return k?'<span class="pill lp '+k+'">'+(k==='AI'?'A·i':k)+'</span>':'<span class="pill lp X">·</span>'}).join('')+'</td></tr>'});
   h+='</table></div><p class="muted">🚩 = below 80% or absent 3+ Saturdays in a row. Please follow up with the parents.</p></div>'});
  $('app').innerHTML=h})}
 
