@@ -5,6 +5,7 @@
 <link rel="icon" href="https://storage.tally.so/0316e25b-1e73-445a-865c-eeebde5b93a2/ERHTS_Logo.png">
 <link rel="apple-touch-icon" href="https://storage.tally.so/0316e25b-1e73-445a-865c-eeebde5b93a2/ERHTS_Logo.png">
 <meta name="theme-color" content="#2b3990">
+<script src="https://accounts.google.com/gsi/client" async></script>
 <style>
 :root{--b:#2b3990;--b2:#1f2a6e;--g:#f0c24b;--bg:#f4f5fa;--card:#fff;--tx:#1f2547;--mu:#5b6180;--ln:#e3e6f0;--ok:#1d8a5b;--okb:#e3f5ec;--no:#c0392b;--nob:#fdecea;--wa:#a86b00;--wab:#fff4d6;--inf:#5b6180;--infb:#eceef5;--on:#2b6cb0;--onb:#e6f0fb}
 *{box-sizing:border-box}body{margin:0;font-family:"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--tx)}
@@ -68,8 +69,12 @@ function nameOf(e){var p=(S.data.people||[]).filter(function(x){return x.email==
 /* ---------- login ---------- */
 function showLogin(){ $('hdr').style.display='none';$('nav').style.display='none';
  $('app').innerHTML='<div class="login card"><img src="'+LOGO+'"><h2 style="margin-top:14px">ERH Tamil School</h2><p class="muted">Attendance app · please log in with your registered email</p>'+
- '<div id="lg1"><input id="em" type="email" placeholder="name@gmail.com" style="width:100%;margin:8px 0"><button class="btn" style="width:100%" onclick="sendCode()">Send login code</button></div>'+
- '<div id="lg2" style="display:none"><p class="muted">If your email is registered, we have sent you a 6-digit code. Please also check Spam.</p><input id="cd" inputmode="numeric" placeholder="123456" style="width:100%;margin:8px 0;text-align:center;font-size:22px;letter-spacing:6px"><button class="btn" style="width:100%" onclick="checkCode()">Log in</button></div><p id="lgm" class="muted"></p></div>';}
+ '<div id="gbtn" style="display:flex;justify-content:center;margin:14px 0 6px;min-height:44px"></div><div class="muted" style="margin:10px 0 4px">or get a login code by email</div><div id="lg1"><input id="em" type="email" placeholder="name@gmail.com" style="width:100%;margin:8px 0"><button class="btn" style="width:100%" onclick="sendCode()">Send login code</button></div>'+
+ '<div id="lg2" style="display:none"><p class="muted">If your email is registered, we have sent you a 6-digit code. Please also check Spam.</p><input id="cd" inputmode="numeric" placeholder="123456" style="width:100%;margin:8px 0;text-align:center;font-size:22px;letter-spacing:6px"><button class="btn" style="width:100%" onclick="checkCode()">Log in</button></div><p id="lgm" class="muted"></p><p class="muted" style="font-size:11px;margin-top:14px"><a href="privacy.html" style="color:inherit">Privacy</a></p></div>';initG();}
+var CID='828927580780-be46ktrecihlmn8pulp37ftm26ta1dbt.apps.googleusercontent.com';
+function initG(){if(!(window.google&&google.accounts&&google.accounts.id)){setTimeout(initG,300);return}
+ google.accounts.id.initialize({client_id:CID,callback:function(r){$('lgm').textContent='Signing in…';call('googleLogin',r.credential).then(function(x){if(!x.ok){$('lgm').textContent=x.msg;return}S.token=x.token;localStorage.setItem('erhts_tok',x.token);load()})}});
+ if($('gbtn'))google.accounts.id.renderButton($('gbtn'),{theme:'filled_blue',size:'large',text:'signin_with',shape:'pill',width:280})}
 function sendCode(){var e=$('em').value.trim();if(!e){$('lgm').textContent='Enter your email first';return}$('lgm').textContent='Sending…';
  call('requestCode',e).then(function(r){if(!r.ok){$('lgm').textContent=r.msg;return}$('lg1').style.display='none';$('lg2').style.display='block';$('lgm').textContent=''})}
 function checkCode(){call('verifyCode',$('em').value.trim(),$('cd').value.trim()).then(function(r){if(!r.ok){$('lgm').textContent=r.msg;return}S.token=r.token;localStorage.setItem('erhts_tok',r.token);load()})}
