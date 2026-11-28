@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ERH Tamil School – Attendance</title>
+<link rel="icon" href="https://storage.tally.so/0316e25b-1e73-445a-865c-eeebde5b93a2/ERHTS_Logo.png">
+<link rel="apple-touch-icon" href="https://storage.tally.so/0316e25b-1e73-445a-865c-eeebde5b93a2/ERHTS_Logo.png">
+<meta name="theme-color" content="#2b3990">
+<style>
+:root{--b:#2b3990;--b2:#1f2a6e;--g:#f0c24b;--bg:#f4f5fa;--card:#fff;--tx:#1f2547;--mu:#5b6180;--ln:#e3e6f0;--ok:#1d8a5b;--okb:#e3f5ec;--no:#c0392b;--nob:#fdecea;--wa:#a86b00;--wab:#fff4d6;--inf:#5b6180;--infb:#eceef5;--on:#2b6cb0;--onb:#e6f0fb}
+*{box-sizing:border-box}body{margin:0;font-family:"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--tx)}
+header{background:var(--b);color:#fff;padding:10px 16px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:5}
+header img{width:44px;height:44px;border-radius:50%;background:#fff}
+header .t{font-weight:700;font-size:17px;line-height:1.1}header .s{font-size:12px;color:#c9cff2}
+header .sp{flex:1}header button{background:transparent;color:#fff;border:1px solid #6d77c4;border-radius:8px;padding:6px 10px;cursor:pointer}
+nav{display:flex;gap:6px;padding:10px 16px;overflow-x:auto;background:#fff;border-bottom:1px solid var(--ln)}
+nav button{border:0;background:transparent;padding:8px 12px;border-radius:999px;font-size:14px;color:var(--mu);cursor:pointer;white-space:nowrap}
+nav button.on{background:var(--b);color:#fff}
+main{max-width:980px;margin:0 auto;padding:16px}
+.card{background:var(--card);border-radius:14px;box-shadow:0 2px 8px rgba(30,40,90,.06);padding:16px;margin-bottom:14px}
+h2{font-size:18px;margin:0 0 10px;color:var(--b)}h3{font-size:15px;margin:0 0 8px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.btn{background:var(--b);color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:15px;cursor:pointer}
+.btn.sec{background:#fff;color:var(--b);border:1px solid var(--b)}.btn.sm{padding:6px 10px;font-size:13px}.btn.gold{background:var(--g);color:var(--b2)}
+input,select,textarea{font-size:15px;padding:9px 10px;border:1px solid var(--ln);border-radius:10px;background:#fff;color:var(--tx)}
+.muted{color:var(--mu);font-size:13px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.kpi{background:#fff;border-radius:12px;padding:12px 14px;box-shadow:0 2px 8px rgba(30,40,90,.06)}
+.kpi .l{font-size:12px;color:var(--mu)}.kpi .v{font-size:26px;font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;border-bottom:1px solid var(--ln);text-align:left}th{color:var(--mu);font-weight:600;font-size:12px}
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600}
+.P{background:var(--okb);color:var(--ok)}.L{background:var(--wab);color:var(--wa)}.A{background:var(--nob);color:var(--no)}.AI{background:var(--infb);color:var(--inf)}.O{background:var(--onb);color:var(--on)}.X{background:#f1f1f1;color:#999}
+.comb{background:var(--wab);color:var(--wa)}
+.stu{display:flex;justify-content:space-between;align-items:center;padding:10px 4px;border-bottom:1px solid var(--ln)}
+.stu .nm{font-size:15px}.stu .rp{font-size:12px;color:var(--mu)}
+.seg{display:flex;gap:4px}.seg button{border:1px solid var(--ln);background:#fff;border-radius:8px;padding:6px 8px;font-size:12px;cursor:pointer;min-width:34px}
+.seg button.sel.P{background:var(--ok);color:#fff;border-color:var(--ok)}.seg button.sel.L{background:var(--wa);color:#fff;border-color:var(--wa)}
+.seg button.sel.A{background:var(--no);color:#fff;border-color:var(--no)}.seg button.sel.AI{background:var(--inf);color:#fff;border-color:var(--inf)}.seg button.sel.O{background:var(--on);color:#fff;border-color:var(--on)}
+.grp{font-size:12px;color:var(--mu);margin:14px 0 2px;text-transform:uppercase;letter-spacing:.5px}
+.sess{border:1px solid var(--ln);border-radius:12px;padding:12px;margin-bottom:10px}
+.sess.today{border:2px solid var(--b)}
+.chip{display:inline-block;border:1px solid var(--ln);border-radius:999px;padding:4px 10px;margin:3px;font-size:13px;cursor:pointer;background:#fff}
+.chip.on{background:var(--b);color:#fff;border-color:var(--b)}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--b2);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;display:none;z-index:20}
+.login{max-width:380px;margin:40px auto;text-align:center}.login img{width:110px;height:110px;border-radius:50%;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.1)}
+.bar{display:flex;align-items:flex-end;gap:6px;height:90px}.bar div{flex:1;background:var(--b);border-radius:6px 6px 0 0;position:relative}
+.bar span{position:absolute;top:-18px;left:0;right:0;text-align:center;font-size:11px;color:var(--mu)}
+pre.msg{white-space:pre-wrap;background:#f7f8fc;border-radius:10px;padding:12px;font-family:inherit;font-size:14px}
+.spin{color:var(--mu);padding:20px;text-align:center}
+</style></head>
+<body>
+<header id="hdr" style="display:none"><img src="https://storage.tally.so/0316e25b-1e73-445a-865c-eeebde5b93a2/ERHTS_Logo.png" alt="ERH Tamil School"><div><div class="t">ERH Tamil School</div><div class="s">Attendance · 2026-27</div></div><div class="sp"></div><span id="who" class="s"></span><button onclick="doLogout()">Logout</button></header>
+<nav id="nav" style="display:none"></nav>
+<main id="app"><div class="spin">Loading…</div></main>
+<div class="toast" id="toast"></div>
+<script>
+var LOGO="https://storage.tally.so/0316e25b-1e73-445a-865c-eeebde5b93a2/ERHTS_Logo.png", S={token:localStorage.getItem('erhts_tok')||'', data:null, view:'home', date:null, roster:null, sid:null};
+var STATUS={P:'Present',L:'Late',A:'Absent',AI:'Absent (informed)',O:'Online'};
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function toast(t){var x=$('toast');x.textContent=t;x.style.display='block';setTimeout(function(){x.style.display='none'},2500)}
+function fmt(d){var x=new Date(d+'T12:00:00');return x.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'})}
+var API='https://script.google.com/macros/s/AKfycbxrtkWhOQTYI-thGRNXwqI5iRluEbP8jf9EgkSszoiZP5jcJp5DcBZk63jICQo5rlWQoA/exec';
+function call(fn){var args=[].slice.call(arguments,1);return fetch(API,{method:'POST',body:JSON.stringify({fn:fn,args:args})})
+ .then(function(r){return r.json()},function(){toast('⚠️ No internet connection');throw new Error('offline')})
+ .then(function(r){if(r.ok)return r.data;var m=r.error||'Error';if(m.indexOf('LOGIN')>=0){S.token='';localStorage.removeItem('erhts_tok');showLogin();}else{toast('⚠️ '+m);}throw new Error(m)})}
+function nameOf(e){var p=(S.data.people||[]).filter(function(x){return x.email===e})[0];return p?p.name:e}
+
+/* ---------- login ---------- */
+function showLogin(){ $('hdr').style.display='none';$('nav').style.display='none';
+ $('app').innerHTML='<div class="login card"><img src="'+LOGO+'"><h2 style="margin-top:14px">ERH Tamil School</h2><p class="muted">Attendance app · please log in with your registered email</p>'+
+ '<div id="lg1"><input id="em" type="email" placeholder="name@gmail.com" style="width:100%;margin:8px 0"><button class="btn" style="width:100%" onclick="sendCode()">Send login code</button></div>'+
+ '<div id="lg2" style="display:none"><p class="muted">If your email is registered, we have sent you a 6-digit code. Please also check Spam.</p><input id="cd" inputmode="numeric" placeholder="123456" style="width:100%;margin:8px 0;text-align:center;font-size:22px;letter-spacing:6px"><button class="btn" style="width:100%" onclick="checkCode()">Log in</button></div><p id="lgm" class="muted"></p></div>';}
+function sendCode(){var e=$('em').value.trim();if(!e){$('lgm').textContent='Enter your email first';return}$('lgm').textContent='Sending…';
+ call('requestCode',e).then(function(r){if(!r.ok){$('lgm').textContent=r.msg;return}$('lg1').style.display='none';$('lg2').style.display='block';$('lgm').textContent=''})}
+function checkCode(){call('verifyCode',$('em').value.trim(),$('cd').value.trim()).then(function(r){if(!r.ok){$('lgm').textContent=r.msg;return}S.token=r.token;localStorage.setItem('erhts_tok',r.token);load()})}
+function doLogout(){call('logout',S.token);S.token='';localStorage.removeItem('erhts_tok');showLogin()}
+
+/* ---------- shell ---------- */
+function load(date){ $('app').innerHTML='<div class="spin">Loading…</div>';
+ call('bootstrap',S.token,date||S.date).then(function(d){S.data=d;S.date=d.date;$('hdr').style.display='flex';$('who').textContent=d.user.name;nav();render()})}
+function nav(){var t=[['home','My classes'],['tdash','My dashboard'],['avail','My availability']];if(S.data.user.admin)t=t.concat([['dash','Dashboard'],['plan','Saturday plan'],['agrid','Availability'],['msg','Messages'],['people','People'],['stud','Students']]);
+ $('nav').style.display='flex';$('nav').innerHTML=t.map(function(x){return '<button class="'+(S.view===x[0]?'on':'')+'" onclick="go(\''+x[0]+'\')">'+x[1]+'</button>'}).join('')}
+function go(v){S.view=v;nav();render()}
+function dateSel(){return '<select onchange="load(this.value)">'+S.data.dates.map(function(d){return '<option value="'+d+'"'+(d===S.date?' selected':'')+'>'+fmt(d)+'</option>'}).join('')+'</select>'}
+function render(){({home:vHome,avail:vAvail,mark:vMark,dash:vDash,plan:vPlan,agrid:vGrid,msg:vMsg,people:vPeople,stud:vStud,tdash:vTDash})[S.view]()}
+
+/* ---------- teacher home ---------- */
+function vHome(){var d=S.data, my=d.mySessions;
+ var h='<div class="card"><div class="row" style="justify-content:space-between"><div><h2 style="margin:0">Vanakkam '+esc(d.user.name)+' 🙏</h2><div class="muted">'+(d.user.admin?'Admin view: all classes':'Your classes for the selected Saturday')+'</div></div>'+dateSel()+'</div></div>';
+ if(!my.length)h+='<div class="card muted">No class assigned to you on '+fmt(S.date)+'.</div>';
+ my.forEach(function(s){var comb=s.classes.length>1;h+='<div class="card sess today"><div class="muted">'+fmt(S.date)+(s.room?' · '+esc(s.room):'')+'</div><h3 style="margin:4px 0">'+s.classes.join(' + ')+' '+(comb?'<span class="pill comb">Combined</span>':'')+(s.mode==='Online'?' <span class="pill O">Online</span>':'')+'</h3>'+
+  '<div class="muted">Teacher: '+(s.teachers.length?s.teachers.map(nameOf).join(', '):'<b style="color:#c0392b">not assigned</b>')+'</div>'+
+  '<div style="margin-top:10px"><button class="btn" onclick="openMark(\''+s.id+'\')">📋 Mark attendance</button></div></div>'});
+ $('app').innerHTML=h}
+
+/* ---------- mark attendance ---------- */
+function openMark(sid){S.sid=sid;S.view='mark';nav();$('app').innerHTML='<div class="spin">Loading class list…</div>';
+ call('getRoster',S.token,S.date,sid).then(function(r){r.students.forEach(function(s){if(!s.status&&s.reported)s.status='AI'});S.roster=r;vMark()})}
+function vMark(){var r=S.roster;if(!r)return go('home');var s=r.session,groups={};r.students.forEach(function(x){(groups[x.cls]=groups[x.cls]||[]).push(x)});
+ var h='<div class="card"><button class="btn sec sm" onclick="go(\'home\')">← Back</button><h2 style="margin:10px 0 2px">'+s.classes.join(' + ')+(s.classes.length>1?' <span class="pill comb">Combined</span>':'')+'</h2><div class="muted">'+fmt(S.date)+' · '+r.students.length+' students</div>'+
+ '<div class="row" style="margin-top:10px"><button class="btn gold" onclick="allPresent()">✅ Mark all present</button><span class="muted">then tap only the exceptions</span></div></div><div class="card">';
+ Object.keys(groups).forEach(function(c){h+='<div class="grp">'+c+' · '+groups[c].length+'</div>';groups[c].forEach(function(x){
+  h+='<div class="stu"><div><div class="nm">'+esc(x.name)+'</div>'+(x.reported?'<div class="rp">Absence reported: '+esc(x.reported)+'</div>':'')+'</div><div class="seg">'+['P','L','A','AI','O'].map(function(k){return '<button title="'+STATUS[k]+'" class="'+k+(x.status===k?' sel':'')+'" onclick="setSt(\''+x.id+'\',\''+k+'\')">'+(k==='AI'?'A·i':k)+'</button>'}).join('')+'</div></div>'})});
+ var c=function(k){return r.students.filter(function(x){return x.status===k}).length};
+ h+='<p class="muted" style="margin-top:12px">Present '+(c('P')+c('L')+c('O'))+' · Absent '+(c('A')+c('AI'))+' · Late '+c('L')+' · Not marked '+r.students.filter(function(x){return !x.status}).length+'</p><button class="btn" style="width:100%" onclick="saveMarks()">💾 Save attendance</button><p class="muted">P = present · L = late (after 10:15) · A = absent · A·i = absent, informed · O = online</p></div>';
+ $('app').innerHTML=h}
+function setSt(id,k){S.roster.students.forEach(function(x){if(x.id===id)x.status=k});vMark()}
+function allPresent(){S.roster.students.forEach(function(x){if(x.status!=='AI')x.status='P'});vMark()}
+function saveMarks(){var miss=S.roster.students.filter(function(x){return !x.status});if(miss.length){toast('Please mark all students ('+miss.length+' left)');return}
+ call('saveAttendance',S.token,S.date,S.sid,S.roster.students.map(function(x){return {id:x.id,cls:x.cls,status:x.status,note:x.reported||''}})).then(function(r){toast('✅ Saved '+r.saved+' students at '+r.at.slice(11))})}
+
+/* ---------- my availability (M2) ---------- */
+function vAvail(){var d=S.data,today=new Date().toISOString().slice(0,10),h='<div class="card"><h2>My availability</h2><p class="muted">Please update by Wednesday for the coming Saturday.</p><table>';
+ d.dates.filter(function(x){return x>=today}).forEach(function(x){var v=d.myAvailability[x]||'';h+='<tr><td>'+fmt(x)+'</td><td>'+['Available','Not available','Online only'].map(function(k){return '<span class="chip'+(v===k?' on':'')+'" onclick="setAv(\''+x+'\',\''+k+'\')">'+k+'</span>'}).join('')+'</td></tr>'});
+ $('app').innerHTML=h+'</table></div>'}
+function setAv(d,k){S.data.myAvailability[d]=k;vAvail();call('setAvailability',S.token,d,k).then(function(){toast('Saved')})}
+
+/* ---------- dashboard (M6) ---------- */
+function vDash(){$('app').innerHTML='<div class="spin">Loading dashboard…</div>';call('dashboard',S.token,S.date).then(function(d){S.dash=d;var t=d.totals;
+ var h='<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Dashboard</h2>'+dateSel()+'</div></div><div class="kpis">'+
+ kp('Students',t.students)+kp('Present',t.present,'var(--ok)')+kp('Absent',t.absent+' <span class="muted">('+t.informed+' informed)</span>')+kp('Late',t.late,'var(--wa)')+kp('Marked',t.marked+'/'+t.students)+'</div>';
+ h+='<div class="card" style="margin-top:14px"><h3>By class</h3><table><tr><th>Class</th><th>Session / teacher</th><th>Present</th><th>Absent</th><th>Late</th><th>Status</th></tr>';
+ d.perClass.forEach(function(c){h+='<tr><td>'+c.cls+'</td><td>'+(c.session!==c.cls?'<span class="pill comb">'+c.session+'</span><br>':'')+'<span class="muted">'+(c.teachers.map(nameOf).join(', ')||'—')+(c.mode==='Online'?' · online':'')+'</span></td><td>'+(c.marked?c.present+'/'+c.total:'–')+'</td><td>'+(c.marked?c.absent:'–')+'</td><td>'+(c.marked?c.late:'–')+'</td><td>'+(c.marked?'<span class="pill P">✓ '+c.markedAt+'</span>':'<span class="pill L">Not marked</span>')+'</td></tr>'});
+ h+='</table></div><div class="row" style="align-items:stretch"><div class="card" style="flex:1;min-width:260px"><h3>🚩 Needs attention</h3>'+al('Below 80%',d.alerts.low,function(x){return x.pct+'% of '+x.n})+al('3+ weeks absent (not informed)',d.alerts.streak,function(x){return x.weeks+' weeks'})+al('Late 3+ times',d.alerts.late,function(x){return x.times+'×'})+'</div>';
+ h+='<div class="card" style="flex:1;min-width:260px"><h3>Attendance trend</h3>'+(d.trend.length?'<div class="bar">'+d.trend.map(function(x){return '<div style="height:'+Math.max(x.pct,4)+'%" title="'+x.date+'"><span>'+x.pct+'%</span></div>'}).join('')+'</div><div class="muted" style="margin-top:6px">Last '+d.trend.length+' Saturdays</div>':'<p class="muted">No data yet.</p>')+'</div></div>';
+ h+='<div class="card"><h3>Absent today</h3>'+(d.absentees.length?'<table>'+d.absentees.map(function(a){return '<tr><td>'+esc(a.name)+'</td><td>'+a.cls+'</td><td>'+(a.informed?'<span class="pill AI">informed</span>':'<span class="pill A">not informed</span>')+'</td></tr>'}).join('')+'</table>':'<p class="muted">None.</p>')+
+ '<h3 style="margin-top:12px">Late arrivals (after 10:15)</h3>'+(d.lates.length?'<table>'+d.lates.map(function(a){return '<tr><td>'+esc(a.name)+'</td><td>'+a.cls+'</td></tr>'}).join('')+'</table>':'<p class="muted">None.</p>')+'</div>';
+ $('app').innerHTML=h})}
+function kp(l,v,c){return '<div class="kpi"><div class="l">'+l+'</div><div class="v"'+(c?' style="color:'+c+'"':'')+'>'+v+'</div></div>'}
+function al(t,arr,f){return '<p style="margin:8px 0 4px"><b>'+t+'</b> <span class="pill '+(arr.length?'A':'P')+'">'+arr.length+'</span></p>'+arr.map(function(x){return '<div class="muted">• '+esc(x.name)+' ('+x.cls+') – '+f(x)+'</div>'}).join('')}
+
+/* ---------- Saturday plan (M3) ---------- */
+function vPlan(){var d=S.data;S.edit=JSON.parse(JSON.stringify(d.plan));drawPlan()}
+function drawPlan(){var d=S.data,teachers=d.people.filter(function(p){return p.active!==false&&String(p.active).toUpperCase()!=='FALSE'});
+ var h='<div class="card"><div class="row" style="justify-content:space-between"><div><h2 style="margin:0">Saturday plan</h2><div class="muted">Only for this date. Next Saturday starts again as normal classes.</div></div>'+dateSel()+'</div>'+(S.data.plan[0]&&!S.data.plan[0].saved?'<p class="muted">ℹ️ Default plan (not saved yet).</p>':'')+'</div>';
+ S.edit.forEach(function(s,i){var comb=s.classes.length>1;h+='<div class="card sess"><div class="row" style="justify-content:space-between"><h3 style="margin:0">'+s.classes.join(' + ')+(comb?' <span class="pill comb">Combined</span>':'')+(s.teachers.length?'':' <span class="pill A">No teacher</span>')+'</h3>'+(comb?'<button class="btn sec sm" onclick="splitS('+i+')">Split</button>':'')+'</div>'+
+  '<div class="muted" style="margin-top:8px">Teacher(s):</div><div>'+teachers.map(function(p){return '<span class="chip'+(s.teachers.indexOf(p.email)>=0?' on':'')+'" onclick="togT('+i+',\''+p.email+'\')">'+esc(p.name)+'</span>'}).join('')+'</div><div class="row" style="margin-top:8px">'+
+  '<select onchange="S.edit['+i+'].mode=this.value"><option'+(s.mode!=='Online'?' selected':'')+'>In class</option><option'+(s.mode==='Online'?' selected':'')+'>Online</option></select>'+
+  '<input placeholder="Room" value="'+esc(s.room)+'" onchange="S.edit['+i+'].room=this.value" style="width:110px"></div></div>'});
+ h+='<div class="card"><h3>Combine classes</h3><div id="cb">'+S.edit.map(function(s,i){return '<span class="chip" data-i="'+i+'" onclick="this.classList.toggle(\'on\')">'+s.classes.join(' + ')+'</span>'}).join('')+'</div><button class="btn sec" style="margin-top:8px" onclick="combine()">🔗 Combine selected</button></div>'+
+  '<div class="row"><button class="btn" onclick="savePl()">💾 Save plan for '+fmt(S.date)+'</button><button class="btn sec" onclick="vPlan()">Reset</button></div>';
+ $('app').innerHTML=h}
+function togT(i,e){var t=S.edit[i].teachers,k=t.indexOf(e);if(k>=0)t.splice(k,1);else t.push(e);drawPlan()}
+function combine(){var idx=[].slice.call(document.querySelectorAll('#cb .chip.on')).map(function(c){return +c.dataset.i}).sort();if(idx.length<2){toast('Select at least 2 classes');return}
+ var m={id:'',classes:[],teachers:[],mode:'In class',room:'',note:''};idx.forEach(function(i){m.classes=m.classes.concat(S.edit[i].classes);S.edit[i].teachers.forEach(function(t){if(m.teachers.indexOf(t)<0)m.teachers.push(t)})});
+ S.edit=S.edit.filter(function(s,i){return idx.indexOf(i)<0});S.edit.splice(idx[0],0,m);drawPlan()}
+function splitS(i){var s=S.edit[i];var parts=s.classes.map(function(c){return {id:'',classes:[c],teachers:s.teachers.slice(),mode:s.mode,room:'',note:''}});S.edit.splice.apply(S.edit,[i,1].concat(parts));drawPlan()}
+function savePl(){call('savePlan',S.token,S.date,S.edit).then(function(p){S.data.plan=p;toast('✅ Plan saved');load(S.date)})}
+
+/* ---------- availability grid ---------- */
+function vGrid(){$('app').innerHTML='<div class="spin">Loading…</div>';call('availabilityGrid',S.token).then(function(g){var d=S.data,today=new Date().toISOString().slice(0,10),ds=d.dates.filter(function(x){return x>=today}).slice(0,6);
+ var h='<div class="card"><h2>Teacher availability</h2><div style="overflow-x:auto"><table><tr><th>Teacher</th>'+ds.map(function(x){return '<th>'+fmt(x).replace(/ \d{4}$/,'')+'</th>'}).join('')+'</tr>';
+ d.people.filter(function(p){return String(p.role).toLowerCase()!=='admin'||p.classes}).forEach(function(p){h+='<tr><td>'+esc(p.name)+'<div class="muted">'+esc(p.classes||'')+'</div></td>'+ds.map(function(x){var v=(g[p.email]||{})[x]||'';return '<td>'+(v==='Available'?'<span class="pill P">✓</span>':v==='Not available'?'<span class="pill A">✗</span>':v==='Online only'?'<span class="pill O">online</span>':'<span class="pill X">?</span>')+'</td>'}).join('')+'</tr>'});
+ $('app').innerHTML=h+'</table></div></div>'})}
+
+/* ---------- messages (M7) ---------- */
+function vMsg(){$('app').innerHTML='<div class="spin">Preparing messages…</div>';call('dashboard',S.token,S.date).then(function(d){
+ var t='Dear All,\n\nBelow is the list of classes and assigned teachers for '+fmt(S.date)+'.\n\n'+S.data.plan.map(function(s,i){return (i+1)+'. '+s.classes.join(' & ')+' – '+(s.teachers.map(nameOf).join(' and ')||'TBD')+(s.classes.length>1?' (Combined class)':'')+(s.mode==='Online'?' (Online class)':'')}).join('\n')+'\n\nThank you 😊';
+ var a='Good morning 🙏 *Absentees reported for today ('+fmt(S.date)+')*\n\n'+d.perClass.map(function(c){var ab=d.absentees.filter(function(x){return x.cls===c.cls});return '• '+c.cls+' ('+c.total+'): '+(ab.length?ab.length+' – '+ab.map(function(x){return x.name.split(' ')[0]}).join(', '):'none')}).join('\n')+'\n\n*Total: '+d.totals.students+' students · '+d.totals.absent+' absent · '+(d.totals.students-d.totals.absent)+' expected*';
+ $('app').innerHTML='<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">WhatsApp messages</h2>'+dateSel()+'</div></div>'+msgBox('Teachers for the day',t)+msgBox('Absentees by class',a)})}
+function msgBox(title,txt){var id='m'+Math.random().toString(36).slice(2);return '<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">'+title+'</h3><button class="btn sm" onclick="navigator.clipboard.writeText(document.getElementById(\''+id+'\').textContent);toast(\'Copied\')">📋 Copy</button></div><pre class="msg" id="'+id+'">'+esc(txt)+'</pre></div>'}
+
+/* ---------- people (M1) ---------- */
+function vPeople(){var d=S.data;var h='<div class="card"><h2>People</h2><p class="muted">Only people listed here can log in. Teachers see only the classes in their "Classes" (plus combined sessions on the day they are assigned).</p><table><tr><th>Name</th><th>Email</th><th>Role</th><th>Classes</th><th></th></tr>';
+ d.people.forEach(function(p,i){h+='<tr><td>'+esc(p.name)+'</td><td class="muted">'+esc(p.email)+'</td><td>'+esc(p.role)+'</td><td>'+esc(p.classes||'')+'</td><td><button class="btn sec sm" onclick="editP('+i+')">Edit</button></td></tr>'});
+ h+='</table></div><div class="card" id="pf"><h3>Add / edit person</h3><div class="row"><input id="pn" placeholder="Name"><input id="pe" type="email" placeholder="email@gmail.com"><select id="pr"><option>teacher</option><option>admin</option><option>pc</option></select></div>'+
+ '<p class="muted">Classes:</p><div id="pc">'+['Mottukal 1','Mottukal 2','Malargal 1','Malargal 2','Kanigal 1','Kanigal 2','Sudargal 1','Sudargal 2','Sudargal 3'].map(function(c){return '<span class="chip" onclick="this.classList.toggle(\'on\')">'+c+'</span>'}).join('')+'</div>'+
+ '<label class="muted"><input type="checkbox" id="pa" checked> Active</label><br><button class="btn" style="margin-top:8px" onclick="saveP()">💾 Save person</button></div>';
+ $('app').innerHTML=h}
+function editP(i){var p=S.data.people[i];$('pn').value=p.name;$('pe').value=p.email;$('pr').value=p.role||'teacher';$('pa').checked=String(p.active).toUpperCase()!=='FALSE';var cs=String(p.classes||'').split(',').map(function(s){return s.trim()});[].slice.call(document.querySelectorAll('#pc .chip')).forEach(function(c){c.classList.toggle('on',cs.indexOf(c.textContent)>=0)});$('pf').scrollIntoView()}
+function saveP(){var e=$('pe').value.trim();if(!e||!$('pn').value.trim()){toast('Name and email are required');return}
+ call('savePerson',S.token,{name:$('pn').value.trim(),email:e,role:$('pr').value,active:$('pa').checked,classes:[].slice.call(document.querySelectorAll('#pc .chip.on')).map(function(c){return c.textContent}).join(', ')}).then(function(){toast('✅ Saved');load(S.date)})}
+
+/* ---------- students (active / inactive) ---------- */
+function vStud(){$('app').innerHTML='<div class="spin">Loading…</div>';call('listStudents',S.token).then(function(l){S.studs=l;$('app').innerHTML='<div class="card"><h2>Students</h2><p class="muted" id="scnt"></p><input placeholder="Search name, ID or class" oninput="S.sf=this.value;drawStud()" style="width:100%"></div><div class="card" id="stbl"></div>';S.sf='';drawStud()})}
+function drawStud(){var f=(S.sf||'').toLowerCase(),l=S.studs.filter(function(s){return !f||(s.name+' '+s.id+' '+s.cls).toLowerCase().indexOf(f)>=0});
+ var na=S.studs.filter(function(s){return s.active}).length;$('scnt').textContent=na+' active · '+(S.studs.length-na)+' inactive. Tap the status to change it. Inactive students are hidden from class lists and the dashboard.';
+ var h='<table><tr><th>ID</th><th>Name</th><th>Class</th><th>Status</th></tr>';
+ l.forEach(function(s){h+='<tr><td>'+esc(s.id)+'</td><td>'+esc(s.name)+'</td><td>'+esc(s.cls)+'</td><td><span class="chip'+(s.active?' on':'')+'" onclick="togStud(\''+s.id+'\','+!s.active+')">'+(s.active?'Active':'Inactive')+'</span></td></tr>'});
+ $('stbl').innerHTML=h+'</table>'}
+function togStud(id,a){call('setStudentActive',S.token,id,a).then(function(){S.studs.forEach(function(s){if(s.id===id)s.active=a});drawStud();toast(a?'Activated':'Set inactive')})}
+
+/* ---------- teacher dashboard ---------- */
+function vTDash(){$('app').innerHTML='<div class="spin">Loading your dashboard…</div>';call('teacherDash',S.token).then(function(d){
+ if(!d.classes.length){$('app').innerHTML='<div class="card muted">No class is linked to you yet. Please ask an admin.</div>';return}
+ var h='';d.classes.forEach(function(c){
+  var lowN=c.students.filter(function(s){return s.pct!=null&&s.n>=3&&s.pct<80}).length,stN=c.students.filter(function(s){return s.streak>=3}).length;
+  h+='<div class="card"><h2 style="margin:0">'+esc(c.cls)+'</h2><div class="muted">'+c.count+' students · '+c.sessions+' Saturdays marked</div></div>';
+  h+='<div class="kpis">'+kp('Average attendance',c.avg==null?'–':c.avg+'%','var(--ok)')+kp('Below 80%',lowN,lowN?'var(--no)':'')+kp('3+ weeks absent',stN,stN?'var(--no)':'')+'</div>';
+  h+='<div class="card" style="margin-top:14px"><h3>Trend</h3>'+(c.trend.length?'<div class="bar">'+c.trend.map(function(x){return '<div style="height:'+Math.max(x.pct,4)+'%" title="'+x.date+'"><span>'+x.pct+'%</span></div>'}).join('')+'</div><div class="muted" style="margin-top:6px">Last '+c.trend.length+' Saturdays</div>':'<p class="muted">No attendance marked yet.</p>')+'</div>';
+  h+='<div class="card"><h3>Students</h3><div style="overflow-x:auto"><table><tr><th>Name</th><th>Attendance</th><th>Absent</th><th>Late</th><th>Last '+d.last4.length+' Sat</th></tr>';
+  c.students.forEach(function(s){var warn=(s.pct!=null&&s.n>=3&&s.pct<80)||s.streak>=3;
+   h+='<tr><td>'+(warn?'🚩 ':'')+esc(s.name)+'</td><td>'+(s.pct==null?'<span class="muted">–</span>':'<span class="pill '+(s.pct>=80?'P':s.pct>=60?'L':'A')+'">'+s.pct+'%</span>')+'</td><td>'+s.absent+'</td><td>'+s.late+'</td><td>'+s.last.map(function(k){return k?'<span class="pill '+k+'" style="padding:2px 6px">'+(k==='AI'?'A·i':k)+'</span>':'<span class="pill X" style="padding:2px 6px">·</span>'}).join(' ')+'</td></tr>'});
+  h+='</table></div><p class="muted">🚩 = below 80% or absent 3+ Saturdays in a row. Please follow up with the parents.</p></div>'});
+ $('app').innerHTML=h})}
+
+if(S.token)load();else showLogin();
+</script></body></html>
