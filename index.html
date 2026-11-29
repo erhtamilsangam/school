@@ -98,18 +98,21 @@ function load(date){var key='erhts_boot';
  if(!S.data)$('app').innerHTML='<div class="spin">Loading…</div>';
  return call('bootstrap',S.token,date||S.date).then(function(d){var first=!S.data||S.stale;S.data=d;S.date=d.date;S.stale=false;S.rost={};
   try{localStorage.setItem(key,JSON.stringify(d))}catch(e){}
-  $('hdr').style.display='flex';$('who').textContent=d.user.name;nav();
+  $('hdr').style.display='flex';$('who').textContent=d.user.name;document.querySelector('header .s').textContent='Attendance · '+syear(d.date);nav();
   if(['home','avail','plan','people'].indexOf(S.view)>=0||first&&S.view!=='mark')render();
   if(!d.user.admin)d.mySessions.slice(0,3).forEach(function(s){call('getRoster',S.token,d.date,s.id).then(function(r){S.rost[s.id]=r},function(){})})})}
-function nav(){var t=[['home','My classes'],['tdash','My dashboard'],['avail','My availability']];if(S.data.user.admin)t=t.concat([['dash','Dashboard'],['plan','Saturday plan'],['agrid','Availability'],['msg','Messages'],['people','People'],['stud','Students'],['cls','Classes']]);
+function nav(){var t=[['home','My classes'],['tdash','My dashboard'],['avail','My availability']];if(S.data.user.admin)t=t.concat([['dash','Dashboard'],['plan','Saturday plan'],['agrid','Availability'],['msg','Messages'],['people','People'],['stud','Students'],['cls','Classes'],['cal','School calendar']]);
  $('nav').style.display='flex';$('nav').innerHTML=t.map(function(x){return '<button class="'+(S.view===x[0]?'on':'')+'" onclick="go(\''+x[0]+'\')">'+x[1]+'</button>'}).join('')}
 function go(v){S.view=v;nav();render()}
-function dateSel(){return '<select onchange="load(this.value)">'+S.data.dates.map(function(d){return '<option value="'+d+'"'+(d===S.date?' selected':'')+'>'+fmt(d)+'</option>'}).join('')+'</select>'}
-function render(){({home:vHome,avail:vAvail,mark:vMark,dash:vDash,plan:vPlan,agrid:vGrid,msg:vMsg,people:vPeople,stud:vStud,tdash:vTDash,cls:vCls})[S.view]()}
+function syear(d){var y=+d.slice(0,4),m=+d.slice(5,7),s=m>=8?y:y-1;return s+'-'+String(s+1).slice(2)}
+function noteOf(d){return (S.data.notes||{})[d]||''}
+function dateSel(){var g={};S.data.dates.forEach(function(d){(g[syear(d)]=g[syear(d)]||[]).push(d)});
+ return '<select onchange="load(this.value)">'+Object.keys(g).sort().map(function(y){return '<optgroup label="School year '+y+'">'+g[y].map(function(d){return '<option value="'+d+'"'+(d===S.date?' selected':'')+'>'+fmt(d)+(noteOf(d)?' – '+esc(noteOf(d)):'')+'</option>'}).join('')+'</optgroup>'}).join('')+'</select>'}
+function render(){({home:vHome,avail:vAvail,mark:vMark,dash:vDash,plan:vPlan,agrid:vGrid,msg:vMsg,people:vPeople,stud:vStud,tdash:vTDash,cls:vCls,cal:vCal})[S.view]()}
 
 /* ---------- teacher home ---------- */
 function vHome(){var d=S.data, my=d.mySessions;
- var h='<div class="card"><div class="row" style="justify-content:space-between"><div><h2 style="margin:0">Vanakkam '+esc(d.user.name)+' 🙏</h2><div class="muted">'+(d.user.admin?'Admin view: all classes':'Your classes for the selected Saturday')+'</div></div>'+dateSel()+'</div></div>';
+ var h='<div class="card"><div class="row" style="justify-content:space-between"><div><h2 style="margin:0">Vanakkam '+esc(d.user.name)+' 🙏</h2><div class="muted">'+(d.user.admin?'Admin view: all classes':'Your classes for the selected Saturday')+'</div>'+(noteOf(S.date)?'<div class="pill L" style="margin-top:6px">📅 '+esc(noteOf(S.date))+'</div>':'')+'</div>'+dateSel()+'</div></div>';
  if(!my.length)h+='<div class="card muted">No class assigned to you on '+fmt(S.date)+'.</div>';
  my.forEach(function(s){var comb=s.classes.length>1;h+='<div class="card sess today"><div class="muted">'+fmt(S.date)+(s.room?' · '+esc(s.room):'')+'</div><h3 style="margin:4px 0">'+s.classes.join(' + ')+' '+(comb?'<span class="pill comb">Combined</span>':'')+(s.mode==='Online'?' <span class="pill O">Online</span>':'')+'</h3>'+
   '<div class="muted">Teacher: '+(s.teachers.length?s.teachers.map(nameOf).join(', '):'<b style="color:#c0392b">not assigned</b>')+'</div>'+
@@ -149,7 +152,7 @@ function closeModal(){var m=$('modal');if(m)m.innerHTML=''}
 /* ---------- my availability (M2) ---------- */
 function vAvail(){var d=S.data,today=new Date().toISOString().slice(0,10),h='<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">My availability</h2><label class="muted"><input type="checkbox" '+(S.showPast?'checked':'')+' onchange="S.showPast=this.checked;vAvail()"> Show past Saturdays</label></div><p class="muted">Please update by Wednesday for the coming Saturday.</p><table>';
  d.dates.filter(function(x){return S.showPast||x>=today}).forEach(function(x){var v=d.myAvailability[x]||'',past=x<today;
-  h+='<tr'+(past?' style="opacity:.6"':'')+'><td class="nw">'+fmt(x)+(past?'<div class="muted">past</div>':'')+'</td><td>'+(past?(v?'<span class="chip on">'+esc(v)+'</span>':'<span class="muted">no answer</span>'):['Available','Not available','Online only'].map(function(k){return '<span class="chip'+(v===k?' on':'')+'" onclick="setAv(\''+x+'\',\''+k+'\')">'+k+'</span>'}).join(''))+'</td></tr>'});
+  h+='<tr'+(past?' style="opacity:.6"':'')+'><td class="nw">'+fmt(x)+(noteOf(x)?'<div class="muted">📅 '+esc(noteOf(x))+'</div>':'')+(past?'<div class="muted">past</div>':'')+'</td><td>'+(past?(v?'<span class="chip on">'+esc(v)+'</span>':'<span class="muted">no answer</span>'):['Available','Not available','Online only'].map(function(k){return '<span class="chip'+(v===k?' on':'')+'" onclick="setAv(\''+x+'\',\''+k+'\')">'+k+'</span>'}).join(''))+'</td></tr>'});
  $('app').innerHTML=h+'</table></div>'}
 function setAv(d,k){S.data.myAvailability[d]=k;vAvail();call('setAvailability',S.token,d,k).then(function(){toast('Saved')})}
 
@@ -193,7 +196,7 @@ function vGrid(){$('app').innerHTML='<div class="spin">Loading…</div>';call('a
  var today=new Date().toISOString().slice(0,10),ds=S.data.dates;if(S.gOff==null){var k=ds.findIndex(function(x){return x>=today});S.gOff=k<0?Math.max(0,ds.length-6):k}drawGrid()})}
 function drawGrid(){var d=S.data,R=S.grid,today=new Date().toISOString().slice(0,10),all=d.dates;S.gOff=Math.max(0,Math.min(S.gOff,Math.max(0,all.length-6)));var ds=all.slice(S.gOff,S.gOff+6);
  var h='<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Teacher availability</h2><div class="row"><button class="btn sec sm" '+(S.gOff?'':'disabled')+' onclick="S.gOff-=6;drawGrid()">◀ Earlier</button><button class="btn sec sm" onclick="S.gOff=null;vGrid()">Today</button><button class="btn sec sm" '+(S.gOff+6<all.length?'':'disabled')+' onclick="S.gOff+=6;drawGrid()">Later ▶</button></div></div>'+
-  '<p class="muted">✓ available · ✗ not available · online = online only · ? no answer. Past Saturdays also show the class they were planned for and 📋 if they marked attendance.</p><div style="overflow-x:auto"><table><tr><th>Teacher</th>'+ds.map(function(x){return '<th class="nw"'+(x<today?' style="opacity:.6"':'')+'>'+fmt(x).replace(/ \d{4}$/,'')+(x<today?'<br><span style="font-weight:400">past</span>':'')+'</th>'}).join('')+'</tr>';
+  '<p class="muted">✓ available · ✗ not available · online = online only · ? no answer. Past Saturdays also show the class they were planned for and 📋 if they marked attendance.</p><div style="overflow-x:auto"><table><tr><th>Teacher</th>'+ds.map(function(x){return '<th class="nw"'+(x<today?' style="opacity:.6"':'')+'>'+fmt(x).replace(/ \d{4}$/,'')+(noteOf(x)?'<br><span style="font-weight:400;color:var(--wa)">'+esc(noteOf(x))+'</span>':'')+(x<today?'<br><span style="font-weight:400">past</span>':'')+'</th>'}).join('')+'</tr>';
  d.people.filter(function(p){return String(p.active).toUpperCase()!=='FALSE'&&(String(p.role).toLowerCase().indexOf('teacher')>=0||String(p.role).toLowerCase().indexOf('admin')<0||p.classes)}).forEach(function(p){
   h+='<tr><td>'+esc(p.name)+'<div class="muted">'+esc(p.classes||'')+'</div></td>'+ds.map(function(x){var v=(R.g[p.email]||{})[x]||'',t=(R.t[p.email]||{})[x],m=(R.m[p.email]||{})[x];
    var pill=v==='Available'?'<span class="pill P">✓</span>':v==='Not available'?'<span class="pill A">✗</span>':v==='Online only'?'<span class="pill O">online</span>':'<span class="pill X">?</span>';
@@ -260,6 +263,27 @@ function delCls(i){var c=S.cls[i];
  call('deleteClass',S.token,c.name).then(function(l){S.cls=l;drawCls();toast('🗑 '+c.name+' deleted');load(S.date)})}
 function saveCls(){var n=$('cn').value.trim();if(!n){toast('Enter a class name');return}
  call('saveClass',S.token,{name:n,isNew:!S.cedit,order:$('co').value,teachers:$('ct').value.trim(),backup:$('cb').value.trim(),active:$('ca').checked}).then(function(l){S.cls=l;drawCls();toast('✅ Class saved');load(S.date)})}
+
+/* ---------- school calendar (admin) ---------- */
+function vCal(){$('app').innerHTML='<div class="spin">Loading…</div>';call('listCalendar',S.token).then(function(l){S.cal=l;var ys=l.map(function(r){return r.year});S.calY=S.calY&&ys.indexOf(S.calY)>=0?S.calY:(ys.indexOf(syear(new Date().toISOString().slice(0,10)))>=0?syear(new Date().toISOString().slice(0,10)):ys[ys.length-1]);drawCal()})}
+function drawCal(){var ys=[];S.cal.forEach(function(r){if(ys.indexOf(r.year)<0)ys.push(r.year)});var rows=S.cal.filter(function(r){return r.year===S.calY}),today=new Date().toISOString().slice(0,10);
+ var h='<div class="card"><h2>School calendar</h2><p class="muted">These are the school Saturdays used everywhere in the app. Notes (e.g. "Annual Day") are shown to teachers.</p><div>'+ys.map(function(y){return '<span class="chip'+(y===S.calY?' on':'')+'" onclick="S.calY=\''+y+'\';drawCal()">'+y+'</span>'}).join('')+'</div></div>';
+ h+='<div class="card"><h3>School year '+esc(S.calY||'')+' · '+rows.length+' Saturdays</h3><table><tr><th>Date</th><th>Note</th><th class="hm">Marked</th><th></th></tr>'+rows.map(function(r){return '<tr'+(r.date<today?' style="opacity:.65"':'')+'><td class="nw">'+fmt(r.date)+'</td><td><input value="'+esc(r.note)+'" placeholder="add note…" style="width:100%;padding:6px 8px;font-size:13px" onchange="calNote(\''+r.date+'\',this.value)"></td><td class="hm">'+(r.marked?r.marked+' rows':'–')+'</td><td>'+(r.marked?'':'<button class="btn sec sm" style="color:var(--no);border-color:var(--no)" onclick="calDel(\''+r.date+'\')">🗑</button>')+'</td></tr>'}).join('')+'</table></div>';
+ h+='<div class="card"><h3>Add one date</h3><div class="row"><input type="date" id="cd1"><input id="cn1" placeholder="Note (optional)" style="flex:1;min-width:150px"><button class="btn" onclick="calAdd1()">➕ Add</button></div></div>';
+ h+='<div class="card"><h3>New school year</h3><p class="muted">Pick the first and last school day. The app lists every Saturday in between; untick holidays, then add them.</p><div class="row"><label class="muted">From <input type="date" id="cy1"></label><label class="muted">To <input type="date" id="cy2"></label><button class="btn sec" onclick="calGen()">List Saturdays</button></div><div id="cgen"></div></div>';
+ $('app').innerHTML=h}
+function calSaved(l){S.cal=l;drawCal();load(S.date)}
+function calNote(d,n){call('saveCalendarDates',S.token,[{date:d,note:n}]).then(function(l){S.cal=l;toast('Note saved');load(S.date)})}
+function calDel(d){if(!window.confirm('Remove '+fmt(d)+' from the school calendar?'))return;call('deleteCalendarDate',S.token,d).then(function(l){calSaved(l);toast('Date removed')})}
+function calAdd1(){var d=$('cd1').value;if(!d){toast('Pick a date');return}if(new Date(d+'T12:00:00').getDay()!==6&&!window.confirm(fmt(d)+' is not a Saturday. Add it anyway?'))return;
+ call('saveCalendarDates',S.token,[{date:d,note:$('cn1').value.trim()}]).then(function(l){S.calY=syear(d);calSaved(l);toast('Date added')})}
+function calGen(){var a=$('cy1').value,b=$('cy2').value;if(!a||!b||a>b){toast('Pick a valid From and To date');return}
+ var x=new Date(a+'T12:00:00');while(x.getDay()!==6)x.setDate(x.getDate()+1);var have={};S.cal.forEach(function(r){have[r.date]=1});var list=[];
+ while(x.toISOString().slice(0,10)<=b){var d=x.toISOString().slice(0,10);if(!have[d])list.push(d);x.setDate(x.getDate()+7)}
+ if(!list.length){$('cgen').innerHTML='<p class="muted">No new Saturdays in that range.</p>';return}
+ $('cgen').innerHTML='<p class="muted" style="margin-top:10px">'+list.length+' Saturdays found. Untick holidays:</p><div>'+list.map(function(d){return '<span class="chip on" data-d="'+d+'" onclick="this.classList.toggle(\'on\')">'+fmt(d).replace(/^\w+, /,'')+'</span>'}).join('')+'</div><button class="btn" style="margin-top:10px" onclick="calAddMany()">➕ Add selected Saturdays</button>'}
+function calAddMany(){var ds=[].slice.call(document.querySelectorAll('#cgen .chip.on')).map(function(c){return {date:c.dataset.d}});if(!ds.length){toast('Nothing selected');return}
+ call('saveCalendarDates',S.token,ds).then(function(l){S.calY=syear(ds[0].date);calSaved(l);toast('✅ '+ds.length+' Saturdays added')})}
 
 if(S.token)load();else showLogin();
 </script></body></html>
