@@ -101,11 +101,11 @@ function load(date){var key='erhts_boot';
   $('hdr').style.display='flex';$('who').textContent=d.user.name;nav();
   if(['home','avail','plan','people'].indexOf(S.view)>=0||first&&S.view!=='mark')render();
   if(!d.user.admin)d.mySessions.slice(0,3).forEach(function(s){call('getRoster',S.token,d.date,s.id).then(function(r){S.rost[s.id]=r},function(){})})})}
-function nav(){var t=[['home','My classes'],['tdash','My dashboard'],['avail','My availability']];if(S.data.user.admin)t=t.concat([['dash','Dashboard'],['plan','Saturday plan'],['agrid','Availability'],['msg','Messages'],['people','People'],['stud','Students']]);
+function nav(){var t=[['home','My classes'],['tdash','My dashboard'],['avail','My availability']];if(S.data.user.admin)t=t.concat([['dash','Dashboard'],['plan','Saturday plan'],['agrid','Availability'],['msg','Messages'],['people','People'],['stud','Students'],['cls','Classes']]);
  $('nav').style.display='flex';$('nav').innerHTML=t.map(function(x){return '<button class="'+(S.view===x[0]?'on':'')+'" onclick="go(\''+x[0]+'\')">'+x[1]+'</button>'}).join('')}
 function go(v){S.view=v;nav();render()}
 function dateSel(){return '<select onchange="load(this.value)">'+S.data.dates.map(function(d){return '<option value="'+d+'"'+(d===S.date?' selected':'')+'>'+fmt(d)+'</option>'}).join('')+'</select>'}
-function render(){({home:vHome,avail:vAvail,mark:vMark,dash:vDash,plan:vPlan,agrid:vGrid,msg:vMsg,people:vPeople,stud:vStud,tdash:vTDash})[S.view]()}
+function render(){({home:vHome,avail:vAvail,mark:vMark,dash:vDash,plan:vPlan,agrid:vGrid,msg:vMsg,people:vPeople,stud:vStud,tdash:vTDash,cls:vCls})[S.view]()}
 
 /* ---------- teacher home ---------- */
 function vHome(){var d=S.data, my=d.mySessions;
@@ -192,7 +192,7 @@ function msgBox(title,txt){var id='m'+Math.random().toString(36).slice(2);return
 function vPeople(){var d=S.data;var h='<div class="card"><h2>People</h2><p class="muted">Only people listed here can log in. Teachers see only the classes in their "Classes" (plus combined sessions on the day they are assigned).</p><table><tr><th>Name</th><th>Email</th><th>Role</th><th>Classes</th><th></th></tr>';
  d.people.forEach(function(p,i){h+='<tr><td>'+esc(p.name)+'</td><td class="muted">'+esc(p.email)+'</td><td>'+esc(p.role)+'</td><td>'+esc(p.classes||'')+'</td><td><button class="btn sec sm" onclick="editP('+i+')">Edit</button></td></tr>'});
  h+='</table></div><div class="card" id="pf"><h3>Add / edit person</h3><div class="row"><input id="pn" placeholder="Name"><input id="pe" type="email" placeholder="email@gmail.com"><select id="pr"><option>teacher</option><option>admin</option><option>pc</option></select></div>'+
- '<p class="muted">Classes:</p><div id="pc">'+['Mottukal 1','Mottukal 2','Malargal 1','Malargal 2','Kanigal 1','Kanigal 2','Sudargal 1','Sudargal 2','Sudargal 3'].map(function(c){return '<span class="chip" onclick="this.classList.toggle(\'on\')">'+c+'</span>'}).join('')+'</div>'+
+ '<p class="muted">Classes:</p><div id="pc">'+(S.data.classNames||[]).map(function(c){return '<span class="chip" onclick="this.classList.toggle(\'on\')">'+c+'</span>'}).join('')+'</div>'+
  '<label class="muted"><input type="checkbox" id="pa" checked> Active</label><br><button class="btn" style="margin-top:8px" onclick="saveP()">💾 Save person</button></div>';
  $('app').innerHTML=h}
 function editP(i){var p=S.data.people[i];$('pn').value=p.name;$('pe').value=p.email;$('pr').value=p.role||'teacher';$('pa').checked=String(p.active).toUpperCase()!=='FALSE';var cs=String(p.classes||'').split(',').map(function(s){return s.trim()});[].slice.call(document.querySelectorAll('#pc .chip')).forEach(function(c){c.classList.toggle('on',cs.indexOf(c.textContent)>=0)});$('pf').scrollIntoView()}
@@ -204,8 +204,11 @@ function vStud(){$('app').innerHTML='<div class="spin">Loading…</div>';call('l
 function drawStud(){var f=(S.sf||'').toLowerCase(),l=S.studs.filter(function(s){return !f||(s.name+' '+s.id+' '+s.cls).toLowerCase().indexOf(f)>=0});
  var na=S.studs.filter(function(s){return s.active}).length;$('scnt').textContent=na+' active · '+(S.studs.length-na)+' inactive. Tap the status to change it. Inactive students are hidden from class lists and the dashboard.';
  var h='<table><tr><th>ID</th><th>Name</th><th>Class</th><th>Status</th></tr>';
- l.forEach(function(s){h+='<tr><td>'+esc(s.id)+'</td><td>'+esc(s.name)+'</td><td>'+esc(s.cls)+'</td><td><span class="chip'+(s.active?' on':'')+'" onclick="togStud(\''+s.id+'\','+!s.active+')">'+(s.active?'Active':'Inactive')+'</span></td></tr>'});
+ l.forEach(function(s){h+='<tr><td>'+esc(s.id)+'</td><td>'+esc(s.name)+'</td><td><select onchange="moveStud(\''+s.id+'\',this.value)" style="padding:5px 6px;font-size:13px">'+(S.data.classNames.indexOf(s.cls)<0?'<option selected>'+esc(s.cls)+'</option>':'')+S.data.classNames.map(function(c){return '<option'+(c===s.cls?' selected':'')+'>'+esc(c)+'</option>'}).join('')+'</select></td><td><span class="chip'+(s.active?' on':'')+'" onclick="togStud(\''+s.id+'\','+!s.active+')">'+(s.active?'Active':'Inactive')+'</span></td></tr>'});
  $('stbl').innerHTML=h+'</table>'}
+function moveStud(id,c){var s=S.studs.filter(function(x){return x.id===id})[0];if(!confirmBox('Move '+s.name+' to '+c+'?')){drawStud();return}
+ call('setStudentClass',S.token,id,c).then(function(){s.cls=c;S.rost={};drawStud();toast('Moved to '+c)},function(){drawStud()})}
+function confirmBox(t){return window.confirm(t)}
 function togStud(id,a){call('setStudentActive',S.token,id,a).then(function(){S.studs.forEach(function(s){if(s.id===id)s.active=a});drawStud();toast(a?'Activated':'Set inactive')})}
 
 /* ---------- teacher dashboard ---------- */
@@ -221,6 +224,19 @@ function vTDash(){$('app').innerHTML='<div class="spin">Loading your dashboard�
    h+='<tr><td>'+(warn?'🚩 ':'')+esc(s.name)+'</td><td>'+(s.pct==null?'<span class="muted">–</span>':'<span class="pill '+(s.pct>=80?'P':s.pct>=60?'L':'A')+'">'+s.pct+'%</span>')+'</td><td>'+s.absent+'</td><td>'+s.late+'</td><td class="nw">'+s.last.map(function(k){return k?'<span class="pill lp '+k+'">'+(k==='AI'?'A·i':k)+'</span>':'<span class="pill lp X">·</span>'}).join('')+'</td></tr>'});
   h+='</table></div><p class="muted">🚩 = below 80% or absent 3+ Saturdays in a row. Please follow up with the parents.</p></div>'});
  $('app').innerHTML=h})}
+
+/* ---------- classes (admin) ---------- */
+function vCls(){$('app').innerHTML='<div class="spin">Loading…</div>';call('listClasses',S.token).then(function(l){S.cls=l;drawCls()})}
+function drawCls(){var h='<div class="card"><h2>Classes</h2><p class="muted">Order sets how classes appear everywhere in the app. Inactive classes are hidden from plans, dashboards and class lists, but their history is kept.</p></div><div class="card"><table><tr><th>Order</th><th>Class</th><th class="hm">Teachers / backup</th><th>Students</th><th>Status</th><th></th></tr>';
+ S.cls.forEach(function(c,i){h+='<tr><td>'+esc(c.order)+'</td><td><b>'+esc(c.name)+'</b></td><td class="hm muted">'+esc(c.teachers)+(c.backup?'<br>Backup: '+esc(c.backup):'')+'</td><td>'+c.students+'</td><td><span class="pill '+(c.active?'P':'X')+'">'+(c.active?'Active':'Inactive')+'</span></td><td><button class="btn sec sm" onclick="editCls('+i+')">Edit</button></td></tr>'});
+ h+='</table></div><div class="card" id="cf"><h3 id="cft">Add a class</h3><div class="row"><input id="cn" placeholder="Class name, e.g. Arumbugal 1" style="flex:2;min-width:180px"><input id="co" type="number" placeholder="Order" style="width:90px"></div>'+
+  '<div class="row" style="margin-top:8px"><input id="ct" placeholder="Teachers (names)" style="flex:1;min-width:160px"><input id="cb" placeholder="Backup (names)" style="flex:1;min-width:160px"></div>'+
+  '<label class="muted" style="display:block;margin-top:8px"><input type="checkbox" id="ca" checked> Active</label><div class="row" style="margin-top:8px"><button class="btn" onclick="saveCls()">💾 Save class</button><button class="btn sec" onclick="drawCls()">Clear</button></div>'+
+  '<p class="muted">Teacher access to a class comes from <b>People → Classes</b>. The names here are for information only.</p></div>';
+ $('app').innerHTML=h;S.cedit=null}
+function editCls(i){var c=S.cls[i];S.cedit=c.name;$('cft').textContent='Edit '+c.name;$('cn').value=c.name;$('cn').disabled=true;$('co').value=c.order;$('ct').value=c.teachers;$('cb').value=c.backup;$('ca').checked=c.active;$('cf').scrollIntoView()}
+function saveCls(){var n=$('cn').value.trim();if(!n){toast('Enter a class name');return}
+ call('saveClass',S.token,{name:n,isNew:!S.cedit,order:$('co').value,teachers:$('ct').value.trim(),backup:$('cb').value.trim(),active:$('ca').checked}).then(function(l){S.cls=l;drawCls();toast('✅ Class saved');load(S.date)})}
 
 if(S.token)load();else showLogin();
 </script></body></html>
