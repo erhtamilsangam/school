@@ -29,6 +29,8 @@ input,select,textarea{font-size:15px;padding:9px 10px;border:1px solid var(--ln)
 .kpi .l{font-size:12px;color:var(--mu)}.kpi .v{font-size:26px;font-weight:700}
 table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;border-bottom:1px solid var(--ln);text-align:left}th{color:var(--mu);font-weight:600;font-size:12px}
 .pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600}
+.fl{display:inline-block;padding:1px 7px;border-radius:999px;font-size:11px;font-weight:700;color:#fff;margin-left:4px;white-space:nowrap;vertical-align:middle}.fl.late{background:#e67e22}.fl.low{background:#8e44ad}.fl.abs{background:#c0392b}.fl.hw{background:#1f7a8c}.lt{display:inline-block;background:#fdebd0;color:#a04000;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:700}
+.lres{display:flex;justify-content:space-between;align-items:center;padding:10px 4px;border-bottom:1px solid var(--ln);cursor:pointer}.lres:hover{background:var(--bg)}
 .P{background:var(--okb);color:var(--ok)}.L{background:var(--wab);color:var(--wa)}.A{background:var(--nob);color:var(--no)}.AI{background:var(--infb);color:var(--inf)}.O{background:var(--onb);color:var(--on)}.X{background:#f1f1f1;color:#999}
 .comb{background:var(--wab);color:var(--wa)}
 .stu{display:flex;justify-content:space-between;align-items:center;padding:10px 4px;border-bottom:1px solid var(--ln)}
@@ -70,6 +72,9 @@ var LOGO="https://storage.tally.so/0316e25b-1e73-445a-865c-eeebde5b93a2/ERHTS_Lo
 var STATUS={P:'Present',L:'Late',A:'Absent',AI:'Absent (informed)',O:'Online'};
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function flg(f){if(!f)return '';var h='';if(f.late)h+='<span class="fl late" title="Late '+f.late+' time(s) since 1 Dec">⏰'+f.late+'</span>';if(f.low)h+='<span class="fl low" title="Attendance '+f.pct+'% (below 80%)">📉'+f.pct+'%</span>';if(f.abs3)h+='<span class="fl abs" title="Absent '+f.maxRun+' Saturdays in a row without informing">🚫'+f.maxRun+'×</span>';if(f.hwNot)h+='<span class="fl hw" title="Homework not done '+f.hwNot+' time(s)">📚'+f.hwNot+'</span>';return h}
+function flgLegend(){return '<p class="muted" style="font-size:11px;margin:6px 0 0"><span class="fl late">⏰</span> late (times) <span class="fl low">📉</span> attendance below 80% <span class="fl abs">🚫</span> absent 3+ Saturdays in a row, not informed <span class="fl hw">📚</span> homework not done (times) · counted from 1 Dec 2026</p>'}
+function hhmm(){var d=new Date();return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)}
 function toast(t){var x=$('toast');x.textContent=t;x.style.display='block';setTimeout(function(){x.style.display='none'},2500)}
 function fmt(d){var x=new Date(d+'T12:00:00');return x.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'})}
 var API='https://script.google.com/macros/s/AKfycbxrtkWhOQTYI-thGRNXwqI5iRluEbP8jf9EgkSszoiZP5jcJp5DcBZk63jICQo5rlWQoA/exec';
@@ -100,14 +105,14 @@ function load(date){var key='erhts_boot';
   if(!d.user.admin)d.mySessions.slice(0,3).forEach(function(s){call('getRoster',S.token,d.date,s.id).then(function(r){S.rost[s.id]=r},function(){})})})}
 function fixView(d){if(d.user.parentOnly&&['kids','pcal'].indexOf(S.view)<0)S.view='kids'}
 function nav(){if(S.data.user.parentOnly){var p=[['kids','My children'],['pcal','School calendar']];$('nav').style.display='flex';$('nav').innerHTML=p.map(function(x){return '<button class="'+(S.view===x[0]?'on':'')+'" onclick="go(\''+x[0]+'\')">'+x[1]+'</button>'}).join('');return}
- var t=[['home','My classes'],['tdash','My dashboard'],['avail','My availability']];if(S.data.user.parent)t.push(['kids','My children']);if(S.data.user.admin)t=t.concat([['dash','Dashboard'],['plan','Saturday plan'],['agrid','Availability'],['msg','Messages'],['people','People'],['stud','Students'],['cls','Classes'],['cal','School calendar']]);if(S.data.user.pcadmin)t=t.concat([['pc','PC roster'],['pcm','PC members']]);
+ var t=[['home','My classes'],['tdash','My dashboard'],['avail','My availability']];if(S.data.user.canLate)t.splice(1,0,['late','⏰ Late arrivals']);if(S.data.user.parent)t.push(['kids','My children']);if(S.data.user.admin)t=t.concat([['dash','Dashboard'],['plan','Saturday plan'],['agrid','Availability'],['msg','Messages'],['people','People'],['stud','Students'],['cls','Classes'],['cal','School calendar']]);if(S.data.user.pcadmin)t=t.concat([['pc','PC roster'],['pcm','PC members']]);
  $('nav').style.display='flex';$('nav').innerHTML=t.map(function(x){return '<button class="'+(S.view===x[0]?'on':'')+'" onclick="go(\''+x[0]+'\')">'+x[1]+'</button>'}).join('')}
 function go(v){S.view=v;nav();render()}
 function syear(d){var y=+d.slice(0,4),m=+d.slice(5,7),s=m>=9?y:y-1;return s+'-'+String(s+1).slice(2)}
 function noteOf(d){return (S.data.notes||{})[d]||''}
 function dateSel(){var g={};S.data.dates.forEach(function(d){(g[syear(d)]=g[syear(d)]||[]).push(d)});
  return '<select onchange="load(this.value)">'+Object.keys(g).sort().map(function(y){return '<optgroup label="School year '+y+'">'+g[y].map(function(d){return '<option value="'+d+'"'+(d===S.date?' selected':'')+'>'+fmt(d)+(noteOf(d)?' – '+esc(noteOf(d)):'')+'</option>'}).join('')+'</optgroup>'}).join('')+'</select>'}
-function render(){({home:vHome,avail:vAvail,mark:vMark,dash:vDash,plan:vPlan,agrid:vGrid,msg:vMsg,people:vPeople,stud:vStud,tdash:vTDash,cls:vCls,cal:vCal,pc:vPC,pcm:vPCM,hw:vHW,hwc:vHWC,kids:vKids,pcal:vPCal})[S.view]()}
+function render(){({home:vHome,avail:vAvail,mark:vMark,dash:vDash,plan:vPlan,agrid:vGrid,msg:vMsg,people:vPeople,stud:vStud,tdash:vTDash,cls:vCls,cal:vCal,pc:vPC,pcm:vPCM,hw:vHW,hwc:vHWC,kids:vKids,pcal:vPCal,late:vLate})[S.view]()}
 
 /* ---------- teacher home ---------- */
 function vHome(){var d=S.data, my=d.mySessions;
@@ -121,17 +126,21 @@ function vHome(){var d=S.data, my=d.mySessions;
 
 /* ---------- mark attendance ---------- */
 function openMark(sid){S.sid=sid;S.view='mark';nav();var pre=S.rost&&S.rost[sid];
- var use=function(r){r.students.forEach(function(s){if(!s.status&&s.reported)s.status='AI'});S.roster=r;vMark()};
+ var use=function(r){r.students.forEach(function(s){if(s.status==='L')s.status='P';if(!s.status&&s.late)s.status='P';else if(!s.status&&s.reported)s.status='AI'});S.roster=r;vMark()};
  if(pre){use(JSON.parse(JSON.stringify(pre)));return}
  $('app').innerHTML='<div class="spin">Loading class list…</div>';call('getRoster',S.token,S.date,sid).then(use)}
 function vMark(){var r=S.roster;if(!r)return go('home');var s=r.session,groups={};r.students.forEach(function(x){(groups[x.cls]=groups[x.cls]||[]).push(x)});
  var h='<div class="card"><button class="btn sec sm" onclick="go(\'home\')">← Back</button><h2 style="margin:10px 0 2px">'+s.classes.join(' + ')+(s.classes.length>1?' <span class="pill comb">Combined</span>':'')+'</h2><div class="muted">'+fmt(S.date)+' · '+r.students.length+' students</div>'+
  '<div class="row" style="margin-top:10px"><button class="btn gold" onclick="allPresent()">✅ Mark all present</button><span class="muted">then tap only the exceptions</span></div></div><div class="card">';
  Object.keys(groups).forEach(function(c){h+='<div class="grp">'+c+' · '+groups[c].length+'</div>';groups[c].forEach(function(x){
-  h+='<div class="stu"><div><div class="nm">'+esc(x.name)+'</div>'+(x.reported?'<div class="rp">Absence reported: '+esc(x.reported)+'</div>':'')+'</div><div class="seg">'+['P','L','A','AI','O'].map(function(k){return '<button title="'+STATUS[k]+'" class="'+k+(x.status===k?' sel':'')+'" onclick="setSt(\''+x.id+'\',\''+k+'\')">'+(k==='AI'?'A·i':k)+'</button>'}).join('')+'</div></div>'})});
+  h+='<div class="stu"><div><div class="nm">'+esc(x.name)+flg(x.flags)+'</div>'+(x.late?'<div><span class="lt">⏰ arrived '+esc(x.late)+'</span></div>':'')+(x.reported?'<div class="rp">Absence reported: '+esc(x.reported)+'</div>':'')+'</div><div class="seg">'+['P','O','A','AI'].map(function(k){return '<button title="'+STATUS[k]+'" class="'+k+(x.status===k?' sel':'')+'" onclick="setSt(\''+x.id+'\',\''+k+'\')">'+(k==='AI'?'A·i':k)+'</button>'}).join('')+'<button title="Late arrival" class="L'+(x.late?' sel':'')+'" style="margin-left:6px" onclick="markLateT(\''+x.id+'\')">⏰</button></div></div>'})});
  var c=function(k){return r.students.filter(function(x){return x.status===k}).length};
- h+='<p class="muted" style="margin-top:12px">Present '+(c('P')+c('L')+c('O'))+' · Absent '+(c('A')+c('AI'))+' · Late '+c('L')+' · Not marked '+r.students.filter(function(x){return !x.status}).length+'</p><button class="btn" style="width:100%" onclick="saveMarks()">💾 Save attendance</button><p class="muted">P = present · L = late (after 10:15) · A = absent · A·i = absent, informed · O = online</p></div>';
+ h+='<p class="muted" style="margin-top:12px">Present '+(c('P')+c('L')+c('O'))+' · Absent '+(c('A')+c('AI'))+' · Late '+r.students.filter(function(x){return x.late}).length+' · Not marked '+r.students.filter(function(x){return !x.status}).length+'</p><button class="btn" style="width:100%" onclick="saveMarks()">💾 Save attendance</button><p class="muted">P = present · O = online · A = absent · A·i = absent, informed · ⏰ = late arrival (saved with the time; PC members can also mark it at the entrance)</p>'+flgLegend()+'</div>';
  $('app').innerHTML=h}
+function markLateT(id){var x=S.roster.students.filter(function(s){return s.id===id})[0];
+ if(x.late){if(!window.confirm('Remove the late mark ('+x.late+') for '+x.name+'?'))return;call('lateUndo',S.token,S.date,id).then(function(){x.late='';vMark();toast('Late mark removed')});return}
+ var t=window.prompt('Arrival time for '+x.name+' (HH:MM)',hhmm());if(t===null)return;
+ call('lateMark',S.token,S.date,id,t).then(function(r){var m=r.late.filter(function(l){return l.id===id})[0];x.late=m?m.time:t;if(x.status==='A'||x.status==='AI'||!x.status)x.status='P';if(S.rost)delete S.rost[S.sid];vMark();toast('⏰ '+x.name+' late at '+x.late)})}
 function setSt(id,k){S.roster.students.forEach(function(x){if(x.id===id)x.status=k});vMark()}
 function allPresent(){S.roster.students.forEach(function(x){if(x.status!=='AI')x.status='P'});vMark()}
 function saveMarks(force){var miss=S.roster.students.filter(function(x){return !x.status});if(miss.length){toast('Please mark all students ('+miss.length+' left)');return}
@@ -149,6 +158,21 @@ function openModal(inner){var m=$('modal');if(!m){m=document.createElement('div'
  m.innerHTML='<div style="position:fixed;inset:0;background:rgba(20,25,60,.45);z-index:30;display:flex;align-items:center;justify-content:center;padding:16px" onclick="if(event.target===this)closeModal()"><div class="card" style="max-width:460px;width:100%;margin:0">'+inner+'</div></div>'}
 function closeModal(){var m=$('modal');if(m)m.innerHTML=''}
 
+/* ---------- late arrivals (PC, teachers, admins) ---------- */
+function vLate(){$('app').innerHTML='<div class="spin">Loading…</div>';call('lateDay',S.token).then(function(r){S.late=r;S.lq='';drawLate()})}
+function drawLate(){var r=S.late;
+ var h='<div class="card"><h2 style="margin:0">⏰ Late arrivals</h2><div class="muted">'+fmt(r.date)+' · tap a child as they arrive – the time is saved automatically</div>'+
+ '<input id="lq" placeholder="Type 2–3 letters of the child\'s name" value="'+esc(S.lq)+'" oninput="S.lq=this.value;drawLateRes()" style="width:100%;margin-top:10px;font-size:17px" autocomplete="off">'+
+ '<label class="muted" style="display:block;margin-top:8px">Arrival time (leave empty = now) <input id="lt" placeholder="'+hhmm()+'" style="width:90px"></label><div id="lres"></div></div>';
+ h+='<div class="card"><h3 style="margin:0 0 6px">Late today ('+r.late.length+')</h3>'+(r.late.length?'<table>'+r.late.map(function(x){return '<tr><td><b>'+esc(x.time)+'</b></td><td>'+esc(x.name)+'<div class="muted" style="font-size:11px">'+esc(x.cls)+' · by '+esc(x.by)+'</div></td><td style="text-align:right"><button class="btn sec sm" onclick="lateUndoP(\''+x.id+'\')">Undo</button></td></tr>'}).join('')+'</table>':'<p class="muted">Nobody marked late yet.</p>')+'</div>';
+ $('app').innerHTML=h;drawLateRes();var q=$('lq');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}
+function drawLateRes(){var q=(S.lq||'').trim().toLowerCase(),el=$('lres');if(!el)return;if(q.length<2){el.innerHTML='';return}
+ var l=S.late.students.filter(function(s){return (s.name+' '+s.id).toLowerCase().indexOf(q)>=0}).slice(0,10);
+ el.innerHTML=l.length?l.map(function(s){return '<div class="lres" onclick="lateMarkP(\''+s.id+'\')"><div><b>'+esc(s.name)+'</b><div class="muted" style="font-size:12px">'+esc(s.cls)+'</div></div>'+(s.late?'<span class="lt">already ⏰ '+esc(s.late)+'</span>':'<span class="btn sm">⏰ Late</span>')+'</div>'}).join(''):'<p class="muted">No child found.</p>'}
+function lateMarkP(id){var s=S.late.students.filter(function(x){return x.id===id})[0];if(s.late&&!window.confirm(s.name+' is already marked late at '+s.late+'. Change the time?'))return;
+ call('lateMark',S.token,S.late.date,id,($('lt')||{}).value||'').then(function(r){S.late=r;S.lq='';drawLate();var m=r.late.filter(function(x){return x.id===id})[0];toast('⏰ '+s.name+' – late at '+(m?m.time:''))})}
+function lateUndoP(id){call('lateUndo',S.token,S.late.date,id).then(function(r){S.late=r;drawLate();toast('Late mark removed')})}
+
 /* ---------- my availability (M2) ---------- */
 function vAvail(){var d=S.data,today=new Date().toISOString().slice(0,10),h='<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">My availability</h2><label class="muted"><input type="checkbox" '+(S.showPast?'checked':'')+' onchange="S.showPast=this.checked;vAvail()"> Show past Saturdays</label></div><p class="muted">Please update by Wednesday for the coming Saturday.</p><table>';
  d.dates.filter(function(x){return S.showPast||x>=today}).forEach(function(x){var v=d.myAvailability[x]||'',past=x<today;
@@ -162,10 +186,10 @@ function vDash(){$('app').innerHTML='<div class="spin">Loading dashboard…</div
  kp('Students',t.students)+kp('Present',t.present,'var(--ok)')+kp('Absent',t.absent+' <span class="muted">('+t.informed+' informed)</span>')+kp('Late',t.late,'var(--wa)')+kp('Marked',t.marked+'/'+t.students)+'</div>';
  h+='<div class="card" style="margin-top:14px"><h3>By class</h3><table><tr><th>Class</th><th class="hm">Teacher</th><th>Present</th><th>Absent</th><th>Late</th><th class="hm">HW done</th><th>Status</th></tr>';
  d.perClass.forEach(function(c){h+='<tr><td><span class="nw">'+c.cls+'</span>'+(c.session!==c.cls?'<br><span class="pill comb" title="'+c.session+'">Combined</span>':'')+'</td><td class="hm"><span class="muted">'+(c.teachers.map(nameOf).join(', ')||'—')+(c.mode==='Online'?' · online':'')+'</span></td><td>'+(c.marked?c.present+'/'+c.total:'–')+'</td><td>'+(c.marked?c.absent:'–')+'</td><td>'+(c.marked?c.late:'–')+'</td><td class="hm">'+(c.hw&&c.hw.marked?Math.round(c.hw.done*100/c.hw.marked)+'%':'–')+'</td><td>'+(c.marked?'<span class="pill P nw">✓ '+c.markedAt+'</span>':'<span class="pill L nw">Not marked</span>')+'</td></tr>'});
- h+='</table></div><div class="row" style="align-items:stretch"><div class="card" style="flex:1;min-width:260px"><h3>🚩 Needs attention</h3>'+al('Below 80%',d.alerts.low,function(x){return x.pct+'% of '+x.n})+al('3+ weeks absent (not informed)',d.alerts.streak,function(x){return x.weeks+' weeks'})+al('Late 3+ times',d.alerts.late,function(x){return x.times+'×'})+'</div>';
+ h+='</table></div><div class="row" style="align-items:stretch"><div class="card" style="flex:1;min-width:260px"><h3>🚩 Needs attention</h3>'+al('<span class="fl low">📉</span> Attendance below 80%',d.alerts.low,function(x){return x.pct+'% of '+x.n+' Saturdays'})+al('<span class="fl abs">🚫</span> Absent 3+ in a row, not informed',d.alerts.streak,function(x){return x.weeks+' in a row'})+al('<span class="fl late">⏰</span> Late arrivals',d.alerts.late,function(x){return x.times+'×'})+al('<span class="fl hw">📚</span> Homework not done',d.alerts.hw||[],function(x){return x.times+'×'})+'<p class="muted" style="font-size:11px">Counted from 1 Dec 2026.</p></div>';
  h+='<div class="card" style="flex:1;min-width:260px"><h3>Attendance trend</h3>'+(d.trend.length?'<div class="bar">'+d.trend.map(function(x){return '<div style="height:'+Math.max(x.pct,4)+'%" title="'+x.date+'"><span>'+x.pct+'%</span></div>'}).join('')+'</div><div class="muted" style="margin-top:6px">Last '+d.trend.length+' Saturdays</div>':'<p class="muted">No data yet.</p>')+'</div></div>';
  h+='<div class="card"><h3>Absent today</h3>'+(d.absentees.length?'<table>'+d.absentees.map(function(a){return '<tr><td>'+esc(a.name)+'</td><td>'+a.cls+'</td><td>'+(a.informed?'<span class="pill AI">informed</span>':'<span class="pill A">not informed</span>')+'</td></tr>'}).join('')+'</table>':'<p class="muted">None.</p>')+
- '<h3 style="margin-top:12px">Late arrivals (after 10:15)</h3>'+(d.lates.length?'<table>'+d.lates.map(function(a){return '<tr><td>'+esc(a.name)+'</td><td>'+a.cls+'</td></tr>'}).join('')+'</table>':'<p class="muted">None.</p>')+'</div>';
+ '<h3 style="margin-top:12px">⏰ Late arrivals</h3>'+(d.lates.length?'<table>'+d.lates.map(function(a){return '<tr><td><b>'+esc(a.at)+'</b></td><td>'+esc(a.name)+'</td><td>'+a.cls+'</td><td class="muted hm">'+esc(a.by||'')+'</td></tr>'}).join('')+'</table>':'<p class="muted">None.</p>')+'</div>';
  $('app').innerHTML=h})}
 function kp(l,v,c){return '<div class="kpi"><div class="l">'+l+'</div><div class="v"'+(c?' style="color:'+c+'"':'')+'>'+v+'</div></div>'}
 function al(t,arr,f){return '<p style="margin:8px 0 4px"><b>'+t+'</b> <span class="pill '+(arr.length?'A':'P')+'">'+arr.length+'</span></p>'+arr.map(function(x){return '<div class="muted">• '+esc(x.name)+' ('+x.cls+') – '+f(x)+'</div>'}).join('')}
@@ -227,7 +251,7 @@ function vStud(){$('app').innerHTML='<div class="spin">Loading…</div>';call('l
 function drawStud(){var f=(S.sf||'').toLowerCase(),l=S.studs.filter(function(s){return !f||(s.name+' '+s.id+' '+s.cls+' '+s.mName+' '+s.fName+' '+s.mother+' '+s.father+' '+s.mPhone+' '+s.fPhone).toLowerCase().indexOf(f)>=0});
  var na=S.studs.filter(function(s){return s.active}).length;$('scnt').textContent=na+' active · '+(S.studs.length-na)+' inactive. Tap the status to change it. Inactive students are hidden from class lists and the dashboard.';
  var h='<table><tr><th>ID</th><th>Name</th><th>Class</th><th>Status</th></tr>';
- l.forEach(function(s){h+='<tr><td>'+esc(s.id)+'</td><td>'+esc(s.name)+parBox(s)+'</td><td><select onchange="moveStud(\''+s.id+'\',this.value)" style="padding:5px 6px;font-size:13px">'+(S.data.classNames.indexOf(s.cls)<0?'<option selected>'+esc(s.cls)+'</option>':'')+S.data.classNames.map(function(c){return '<option'+(c===s.cls?' selected':'')+'>'+esc(c)+'</option>'}).join('')+'</select></td><td><span class="chip'+(s.active?' on':'')+'" onclick="togStud(\''+s.id+'\','+!s.active+')">'+(s.active?'Active':'Inactive')+'</span></td></tr>'});
+ l.forEach(function(s){h+='<tr><td>'+esc(s.id)+'</td><td>'+esc(s.name)+flg(s.flags)+parBox(s)+'</td><td><select onchange="moveStud(\''+s.id+'\',this.value)" style="padding:5px 6px;font-size:13px">'+(S.data.classNames.indexOf(s.cls)<0?'<option selected>'+esc(s.cls)+'</option>':'')+S.data.classNames.map(function(c){return '<option'+(c===s.cls?' selected':'')+'>'+esc(c)+'</option>'}).join('')+'</select></td><td><span class="chip'+(s.active?' on':'')+'" onclick="togStud(\''+s.id+'\','+!s.active+')">'+(s.active?'Active':'Inactive')+'</span></td></tr>'});
  $('stbl').innerHTML=h+'</table>'}
 function moveStud(id,c){var s=S.studs.filter(function(x){return x.id===id})[0];if(!confirmBox('Move '+s.name+' to '+c+'?')){drawStud();return}
  call('setStudentClass',S.token,id,c).then(function(){s.cls=c;S.rost={};drawStud();toast('Moved to '+c)},function(){drawStud()})}
@@ -238,14 +262,14 @@ function togStud(id,a){call('setStudentActive',S.token,id,a).then(function(){S.s
 function vTDash(){$('app').innerHTML='<div class="spin">Loading your dashboard…</div>';call('teacherDash',S.token).then(function(d){
  if(!d.classes.length){$('app').innerHTML='<div class="card muted">No class is linked to you yet. Please ask an admin.</div>';return}
  var h='';d.classes.forEach(function(c){
-  var lowN=c.students.filter(function(s){return s.pct!=null&&s.n>=3&&s.pct<80}).length,stN=c.students.filter(function(s){return s.streak>=3}).length;
+  var lowN=c.students.filter(function(s){return s.flags&&s.flags.low}).length,stN=c.students.filter(function(s){return s.flags&&s.flags.abs3}).length;
   h+='<div class="card"><h2 style="margin:0">'+esc(c.cls)+'</h2><div class="muted">'+c.count+' students · '+c.sessions+' Saturdays marked</div></div>';
-  h+='<div class="kpis">'+kp('Average attendance',c.avg==null?'–':c.avg+'%','var(--ok)')+kp('Below 80%',lowN,lowN?'var(--no)':'')+kp('3+ weeks absent',stN,stN?'var(--no)':'')+kp('Homework done',c.hw&&c.hw.marked?Math.round(c.hw.done*100/c.hw.marked)+'%':'–','var(--b)')+'</div>';
+  h+='<div class="kpis">'+kp('Average attendance',c.avg==null?'–':c.avg+'%','var(--ok)')+kp('Below 80%',lowN,lowN?'var(--no)':'')+kp('3+ absent in a row',stN,stN?'var(--no)':'')+kp('Homework done',c.hw&&c.hw.marked?Math.round(c.hw.done*100/c.hw.marked)+'%':'–','var(--b)')+'</div>';
   h+='<div class="card" style="margin-top:14px"><h3>Trend</h3>'+(c.trend.length?'<div class="bar">'+c.trend.map(function(x){return '<div style="height:'+Math.max(x.pct,4)+'%" title="'+x.date+'"><span>'+x.pct+'%</span></div>'}).join('')+'</div><div class="muted" style="margin-top:6px">Last '+c.trend.length+' Saturdays</div>':'<p class="muted">No attendance marked yet.</p>')+'</div>';
   h+='<div class="card"><h3>Students</h3><div style="overflow-x:auto"><table><tr><th>Name</th><th>Attendance</th><th>Abs.</th><th>Late</th><th>HW</th><th class="nw">Last '+d.last4.length+'</th></tr>';
-  c.students.forEach(function(s){var warn=(s.pct!=null&&s.n>=3&&s.pct<80)||s.streak>=3;
-   h+='<tr><td>'+(warn?'🚩 ':'')+esc(s.name)+'</td><td>'+(s.pct==null?'<span class="muted">–</span>':'<span class="pill '+(s.pct>=80?'P':s.pct>=60?'L':'A')+'">'+s.pct+'%</span>')+'</td><td>'+s.absent+'</td><td>'+s.late+'</td><td class="nw">'+(s.hw&&s.hw.marked?(s.hw.done+'/'+s.hw.marked)+(s.hw.streak>=3?' 🚩':''):'–')+'</td><td class="nw">'+s.last.map(function(k){return k?'<span class="pill lp '+k+'">'+(k==='AI'?'A·i':k)+'</span>':'<span class="pill lp X">·</span>'}).join('')+'</td></tr>'});
-  h+='</table></div><p class="muted">🚩 = below 80%, absent 3+ Saturdays in a row, or homework not done 3 times in a row. HW = homework done / checked.</p></div>'});
+  c.students.forEach(function(s){
+   h+='<tr><td>'+esc(s.name)+flg(s.flags)+'</td><td>'+(s.pct==null?'<span class="muted">–</span>':'<span class="pill '+(s.pct>=80?'P':s.pct>=60?'L':'A')+'">'+s.pct+'%</span>')+'</td><td>'+s.absent+'</td><td>'+((s.flags&&s.flags.late)||0)+'</td><td class="nw">'+(s.hw&&s.hw.marked?(s.hw.done+'/'+s.hw.marked)+(s.hw.streak>=3?' 🚩':''):'–')+'</td><td class="nw">'+s.last.map(function(k){return k?'<span class="pill lp '+k+'">'+(k==='AI'?'A·i':k)+'</span>':'<span class="pill lp X">·</span>'}).join('')+'</td></tr>'});
+  h+='</table></div><p class="muted">HW = homework done / checked.</p>'+flgLegend()+'</div>'});
  $('app').innerHTML=h})}
 
 /* ---------- classes (admin) ---------- */
@@ -374,8 +398,10 @@ function vKids(){$('app').innerHTML='<div class="spin">Loading…</div>';call('p
 function drawKids(){var r=S.pv,h='<div class="card"><h2 style="margin:0">Vanakkam 🙏</h2><div class="muted">Your children at ERH Tamil School</div></div>';
  r.kids.forEach(function(k){
   h+='<div class="card"><div class="row" style="justify-content:space-between"><div><h2 style="margin:0">'+esc(k.name)+'</h2><div class="muted">'+esc(k.cls)+' · ID '+esc(k.id)+'</div></div>'+(k.pct==null?'':'<span class="pill '+(k.pct>=80?'P':k.pct>=60?'L':'A')+'" style="font-size:15px">Attendance '+k.pct+'%</span>')+'</div>';
+  var fh=flg(k.flags);if(fh)h+='<div style="margin-top:8px">'+fh+'</div>'+flgLegend();
+  if(k.lates&&k.lates.length)h+='<h3 style="margin-top:14px">⏰ Late arrivals</h3><div>'+k.lates.map(function(l){return '<span class="chip" style="cursor:default">'+fmt(l.date).replace(/^\w+, /,'').replace(/ \d{4}$/,'')+' · '+esc(l.time)+'</span>'}).join('')+'</div>';
   // attendance
-  h+='<h3 style="margin-top:14px">📋 Attendance</h3>'+(k.attendance.length?'<div>'+k.attendance.map(function(a){return '<span class="chip" style="cursor:default">'+fmt(a.date).replace(/^\w+, /,'').replace(/ \d{4}$/,'')+' <span class="pill '+a.status+'" style="padding:1px 7px">'+(a.status==='AI'?'A·i':a.status)+'</span></span>'}).join('')+'</div><p class="muted" style="font-size:11px">P present · L late · A absent · A·i absent (informed) · O online</p>':'<p class="muted">No attendance marked yet.</p>');
+  h+='<h3 style="margin-top:14px">📋 Attendance</h3>'+(k.attendance.length?'<div>'+k.attendance.map(function(a){return '<span class="chip" style="cursor:default">'+fmt(a.date).replace(/^\w+, /,'').replace(/ \d{4}$/,'')+' <span class="pill '+a.status+'" style="padding:1px 7px">'+(a.status==='AI'?'A·i':a.status)+'</span></span>'}).join('')+'</div><p class="muted" style="font-size:11px">P present · O online · A absent · A·i absent (informed)</p>':'<p class="muted">No attendance marked yet.</p>');
   // homework
   h+='<h3 style="margin-top:14px">📝 Homework</h3>'+(k.homework.length?k.homework.map(function(x){var st=x.status?'<span class="pill '+({D:'P',P:'L',N:'A'})[x.status]+'">'+HWL[x.status]+'</span>':'<span class="pill X">not checked yet</span>';return '<div style="padding:8px 0;border-bottom:1px solid var(--ln)"><div class="row" style="justify-content:space-between"><b>'+esc(x.title)+'</b>'+st+'</div><div class="muted">Given '+fmt(x.date)+(x.due?' · due '+fmt(x.due):'')+'</div>'+(x.details?'<div>'+esc(x.details)+'</div>':'')+(x.link?'<a href="'+esc(x.link)+'" target="_blank" rel="noopener">🔗 open link</a>':'')+'</div>'}).join(''):'<p class="muted">No homework yet.</p>');
   // books
