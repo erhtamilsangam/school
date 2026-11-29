@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ERH Tamil School – Attendance</title>
+<title>ERH Tamil School App</title>
 <link rel="icon" href="https://storage.tally.so/0316e25b-1e73-445a-865c-eeebde5b93a2/ERHTS_Logo.png">
 <link rel="apple-touch-icon" href="https://storage.tally.so/0316e25b-1e73-445a-865c-eeebde5b93a2/ERHTS_Logo.png">
 <meta name="theme-color" content="#2b3990">
@@ -61,7 +61,7 @@ textarea{font-family:inherit}.nw{white-space:nowrap}.lp{padding:2px 6px;margin-r
 }
 </style></head>
 <body>
-<header id="hdr" style="display:none"><img src="https://storage.tally.so/0316e25b-1e73-445a-865c-eeebde5b93a2/ERHTS_Logo.png" alt="ERH Tamil School"><div><div class="t">ERH Tamil School</div><div class="s">Attendance · 2026-27</div></div><div class="sp"></div><span id="who" class="s"></span><button onclick="doLogout()">Logout</button></header>
+<header id="hdr" style="display:none"><img src="https://storage.tally.so/0316e25b-1e73-445a-865c-eeebde5b93a2/ERHTS_Logo.png" alt="ERH Tamil School"><div><div class="t">ERH Tamil School</div><div class="s">School app · 2026-27</div></div><div class="sp"></div><span id="who" class="s"></span><button onclick="doLogout()">Logout</button></header>
 <nav id="nav" style="display:none"></nav>
 <main id="app"><div class="spin">Loading…</div></main>
 <div class="toast" id="toast"></div>
@@ -80,16 +80,13 @@ function nameOf(e){var p=(S.data.people||[]).filter(function(x){return x.email==
 
 /* ---------- login ---------- */
 function showLogin(){ $('hdr').style.display='none';$('nav').style.display='none';
- $('app').innerHTML='<div class="login card"><img src="'+LOGO+'"><h2 style="margin-top:14px">ERH Tamil School</h2><p class="muted">Attendance app · please log in with your registered email</p>'+
- '<div id="gbtn" style="display:flex;justify-content:center;margin:14px 0 6px;min-height:44px"></div><div class="muted" style="margin:10px 0 4px">or get a login code by email</div><div id="lg1"><input id="em" type="email" placeholder="name@gmail.com" style="width:100%;margin:8px 0"><button class="btn" style="width:100%" onclick="sendCode()">Send login code</button></div>'+
- '<div id="lg2" style="display:none"><p class="muted">If your email is registered, we have sent you a 6-digit code. Please also check Spam.</p><input id="cd" inputmode="numeric" placeholder="123456" style="width:100%;margin:8px 0;text-align:center;font-size:22px;letter-spacing:6px"><button class="btn" style="width:100%" onclick="checkCode()">Log in</button></div><p id="lgm" class="muted"></p><p class="muted" style="font-size:11px;margin-top:14px"><a href="privacy.html" style="color:inherit">Privacy</a></p></div>';initG();}
+ $('app').innerHTML='<div class="login card"><img src="'+LOGO+'"><h2 style="margin-top:14px">ERH Tamil School</h2><p class="muted">Please sign in with the Google (Gmail) account you gave the school.</p>'+
+ '<div id="gbtn" style="display:flex;justify-content:center;margin:16px 0 8px;min-height:44px"></div><p id="lgm" class="muted"></p>'+
+ '<p class="muted" style="font-size:12px;margin-top:14px">Wrong account? Tap the button again and choose another Google account. If yours is not registered, please contact the school.</p><p class="muted" style="font-size:11px;margin-top:10px"><a href="privacy.html" style="color:inherit">Privacy</a></p></div>';initG();}
 var CID='828927580780-be46ktrecihlmn8pulp37ftm26ta1dbt.apps.googleusercontent.com';
 function initG(){if(!(window.google&&google.accounts&&google.accounts.id)){setTimeout(initG,300);return}
  google.accounts.id.initialize({client_id:CID,callback:function(r){$('lgm').textContent='Signing in…';call('googleLogin',r.credential).then(function(x){if(!x.ok){$('lgm').textContent=x.msg;return}S.token=x.token;localStorage.setItem('erhts_tok',x.token);load()})}});
  if($('gbtn'))google.accounts.id.renderButton($('gbtn'),{theme:'filled_blue',size:'large',text:'signin_with',shape:'pill',width:280})}
-function sendCode(){var e=$('em').value.trim();if(!e){$('lgm').textContent='Enter your email first';return}$('lgm').textContent='Sending…';
- call('requestCode',e).then(function(r){if(!r.ok){$('lgm').textContent=r.msg;return}$('lg1').style.display='none';$('lg2').style.display='block';$('lgm').textContent=''})}
-function checkCode(){call('verifyCode',$('em').value.trim(),$('cd').value.trim()).then(function(r){if(!r.ok){$('lgm').textContent=r.msg;return}S.token=r.token;localStorage.setItem('erhts_tok',r.token);load()})}
 function doLogout(){call('logout',S.token);S.token='';S.data=null;localStorage.removeItem('erhts_tok');localStorage.removeItem('erhts_boot');showLogin()}
 
 /* ---------- shell ---------- */
@@ -98,7 +95,7 @@ function load(date){var key='erhts_boot';
  if(!S.data)$('app').innerHTML='<div class="spin">Loading…</div>';
  return call('bootstrap',S.token,date||S.date).then(function(d){var first=!S.data||S.stale;S.data=d;S.date=d.date;S.stale=false;S.rost={};
   try{localStorage.setItem(key,JSON.stringify(d))}catch(e){}
-  $('hdr').style.display='flex';$('who').textContent=d.user.name;document.querySelector('header .s').textContent='Attendance · '+syear(d.date);fixView(d);nav();
+  $('hdr').style.display='flex';$('who').textContent=d.user.name;document.querySelector('header .s').textContent='School app · '+syear(d.date);fixView(d);nav();
   if(['home','avail','plan','people','kids'].indexOf(S.view)>=0||first&&S.view!=='mark')render();
   if(!d.user.admin)d.mySessions.slice(0,3).forEach(function(s){call('getRoster',S.token,d.date,s.id).then(function(r){S.rost[s.id]=r},function(){})})})}
 function fixView(d){if(d.user.parentOnly&&['kids','pcal'].indexOf(S.view)<0)S.view='kids'}
@@ -221,7 +218,8 @@ function vPeople(){var d=S.data;var h='<div class="card"><h2>People</h2><p class
  '<label class="muted"><input type="checkbox" id="pa" checked> Active</label><br><button class="btn" style="margin-top:8px" onclick="saveP()">💾 Save person</button></div>';
  $('app').innerHTML=h}
 function editP(i){var p=S.data.people[i];$('pn').value=p.name;$('pe').value=p.email;var rs=String(p.role||'teacher').toLowerCase().split(/[,;+\/]+/).map(function(s){return s.replace(/\s+/g,'')});[].slice.call(document.querySelectorAll('#pr .chip')).forEach(function(c){c.classList.toggle('on',rs.indexOf(c.dataset.r)>=0)});$('pa').checked=String(p.active).toUpperCase()!=='FALSE';var cs=String(p.classes||'').split(',').map(function(s){return s.trim()});[].slice.call(document.querySelectorAll('#pc .chip')).forEach(function(c){c.classList.toggle('on',cs.indexOf(c.textContent)>=0)});$('pf').scrollIntoView()}
-function saveP(){var e=$('pe').value.trim();if(!e||!$('pn').value.trim()){toast('Name and email are required');return}
+function isG(e){return /@(gmail|googlemail)\.com$/i.test(String(e).trim())}
+function saveP(){var e=$('pe').value.trim();if(!e||!$('pn').value.trim()){toast('Name and email are required');return}if(!isG(e)&&!window.confirm(e+' is not a Gmail address. Login works only with a Google account. Save anyway?'))return;
  call('savePerson',S.token,{name:$('pn').value.trim(),email:e,role:[].slice.call(document.querySelectorAll('#pr .chip.on')).map(function(c){return c.dataset.r}).join(', ')||'teacher',active:$('pa').checked,classes:[].slice.call(document.querySelectorAll('#pc .chip.on')).map(function(c){return c.textContent}).join(', ')}).then(function(){toast('✅ Saved');load(S.date)})}
 
 /* ---------- students (active / inactive) ---------- */
@@ -364,8 +362,8 @@ function hwSaveMarks(){var m=S.hwc.students.filter(function(x){return x.status})
 
 /* ---------- parent: students' parent emails (admin) ---------- */
 function editParents(id){var s=S.studs.filter(function(x){return x.id===id})[0];
- openModal('<h3 style="margin-top:0">Parent emails – '+esc(s.name)+'</h3><p class="muted">Parents can log in to the app with either email and see only their own children.</p><label class="muted">Mother<br><input id="pm" type="email" value="'+esc(s.mother||'')+'" style="width:100%"></label><label class="muted" style="display:block;margin-top:8px">Father<br><input id="pf2" type="email" value="'+esc(s.father||'')+'" style="width:100%"></label><div class="row" style="margin-top:12px"><button class="btn" onclick="saveParents(\''+id+'\')">💾 Save</button><button class="btn sec" onclick="closeModal()">Cancel</button></div>')}
-function saveParents(id){var m=$('pm').value.trim(),f=$('pf2').value.trim();call('saveStudentParents',S.token,id,m,f).then(function(){S.studs.forEach(function(x){if(x.id===id){x.mother=m;x.father=f}});closeModal();drawStud();toast('✅ Parent emails saved')})}
+ openModal('<h3 style="margin-top:0">Parent emails – '+esc(s.name)+'</h3><p class="muted">Parents log in with either email using <b>Sign in with Google</b>, so please use Gmail addresses. They see only their own children.</p><label class="muted">Mother<br><input id="pm" type="email" value="'+esc(s.mother||'')+'" style="width:100%"></label><label class="muted" style="display:block;margin-top:8px">Father<br><input id="pf2" type="email" value="'+esc(s.father||'')+'" style="width:100%"></label><div class="row" style="margin-top:12px"><button class="btn" onclick="saveParents(\''+id+'\')">💾 Save</button><button class="btn sec" onclick="closeModal()">Cancel</button></div>')}
+function saveParents(id){var m=$('pm').value.trim(),f=$('pf2').value.trim();var bad=[m,f].filter(function(x){return x&&!isG(x)});if(bad.length&&!window.confirm(bad.join(', ')+' is not a Gmail address. Parents can log in only with a Google account. Save anyway?'))return;call('saveStudentParents',S.token,id,m,f).then(function(){S.studs.forEach(function(x){if(x.id===id){x.mother=m;x.father=f}});closeModal();drawStud();toast('✅ Parent emails saved')})}
 
 /* ---------- parent portal ---------- */
 function vKids(){$('app').innerHTML='<div class="spin">Loading…</div>';call('parentView',S.token).then(function(r){S.pv=r;drawKids()},function(){$('app').innerHTML='<div class="card muted">No children are linked to this login yet. Please contact the school.</div>'})}
