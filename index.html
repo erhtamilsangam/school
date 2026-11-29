@@ -51,6 +51,11 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
 .bar span{position:absolute;top:-18px;left:0;right:0;text-align:center;font-size:11px;color:var(--mu)}
 pre.msg{white-space:pre-wrap;background:#f7f8fc;border-radius:10px;padding:12px;font-family:inherit;font-size:14px}
 .spin{color:var(--mu);padding:20px;text-align:center}
+#topbar{position:fixed;top:0;left:0;height:3px;width:100%;z-index:60;display:none;overflow:hidden;background:rgba(240,194,75,.25)}#topbar:after{content:'';position:absolute;left:-40%;width:40%;height:100%;background:var(--g);animation:tb 1s linear infinite}@keyframes tb{to{left:100%}}
+#busy{position:fixed;bottom:70px;left:50%;transform:translateX(-50%);background:#fff;color:var(--tx);border:1px solid var(--ln);box-shadow:0 4px 14px rgba(20,25,60,.15);padding:7px 14px;border-radius:999px;font-size:13px;font-weight:600;z-index:60;display:none;white-space:nowrap}
+#errbar{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--nob);color:var(--no);border:1px solid #f3b4ad;padding:10px 14px;border-radius:12px;font-size:14px;z-index:61;display:none;max-width:92vw;box-shadow:0 4px 14px rgba(20,25,60,.15)}#errbar button{margin-left:8px}
+.asb{position:sticky;top:0;z-index:15;background:var(--okb);color:var(--ok);border:1px solid #bfe6d2;border-radius:10px;padding:8px 12px;font-size:13px;font-weight:600;margin-bottom:10px;text-align:center}.asb.ing{background:var(--wab);color:var(--wa);border-color:#f2dc9b}.asb.err{background:var(--nob);color:var(--no);border-color:#f3b4ad;cursor:pointer}
+button[disabled],.btn[disabled]{opacity:.65;cursor:wait}
 
 textarea{font-family:inherit}.nw{white-space:nowrap}.lp{padding:2px 6px;margin-right:2px}
 @media (max-width:600px){
@@ -68,7 +73,7 @@ textarea{font-family:inherit}.nw{white-space:nowrap}.lp{padding:2px 6px;margin-r
 <header id="hdr" style="display:none"><img src="https://storage.tally.so/0316e25b-1e73-445a-865c-eeebde5b93a2/ERHTS_Logo.png" alt="ERH Tamil School"><div><div class="t">ERH Tamil School</div><div class="s">School app · 2026-27</div></div><div class="sp"></div><span id="who" class="s"></span><button onclick="doLogout()">Logout</button></header>
 <nav id="nav" style="display:none"></nav>
 <main id="app"><div class="spin">Loading…</div></main>
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast"></div><div id="topbar"></div><div id="busy"></div><div id="errbar"></div>
 <script>
 var LOGO="https://storage.tally.so/0316e25b-1e73-445a-865c-eeebde5b93a2/ERHTS_Logo.png", S={token:localStorage.getItem('erhts_tok')||'', data:null, view:'home', date:null, roster:null, sid:null};
 var STATUS={P:'Present',L:'Late',A:'Absent',AI:'Absent (informed)',O:'Online'};
@@ -80,9 +85,42 @@ function hhmm(){var d=new Date();return ('0'+d.getHours()).slice(-2)+':'+('0'+d.
 function toast(t){var x=$('toast');x.textContent=t;x.style.display='block';setTimeout(function(){x.style.display='none'},2500)}
 function fmt(d){var x=new Date(d+'T12:00:00');return x.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'})}
 var API='https://script.google.com/macros/s/AKfycbxrtkWhOQTYI-thGRNXwqI5iRluEbP8jf9EgkSszoiZP5jcJp5DcBZk63jICQo5rlWQoA/exec';
-function call(fn){var args=[].slice.call(arguments,1);return fetch(API,{method:'POST',body:JSON.stringify({fn:fn,args:args})})
+function call0(fn){var args=[].slice.call(arguments,1);return fetch(API,{method:'POST',body:JSON.stringify({fn:fn,args:args})})
  .then(function(r){return r.json()},function(){toast('⚠️ No internet connection');throw new Error('offline')})
  .then(function(r){if(r.ok)return r.data;var m=r.error||'Error';if(m.indexOf('LOGIN')>=0){S.token='';S.data=null;localStorage.removeItem('erhts_tok');localStorage.removeItem('erhts_boot');showLogin();}else{toast('⚠️ '+m);}throw new Error(m)})}
+var WR=['saveAttendance','reportAbsence','setAvailability','savePlan','savePerson','saveClass','deleteClass','setStudentActive','setStudentClass','saveStudentParents','saveCalendarDates','deleteCalendarDate','savePCMember','saveDuty','saveRosterDay','hwSave','hwDelete','hwMark','lateMark','lateUndo','libIssue','libReturn','libAddBooks','libSetStatus'];
+var BZ={n:0,w:0,fl:{},slow:null},CALLQ=false,LASTBTN=null;
+document.addEventListener('click',function(e){var b=e.target&&e.target.closest?e.target.closest('button'):null;LASTBTN=b?{el:b,t:Date.now()}:null},true);
+function busyShow(){var tb=$('topbar'),bz=$('busy');if(!tb)return;tb.style.display=BZ.n?'block':'none';
+ if(!BZ.n){bz.style.display='none';clearTimeout(BZ.slow);BZ.slow=null;return}
+ if(BZ.vis){bz.style.display='block';bz.textContent=BZ.label}else bz.style.display='none'}
+function call(fn){var args=[].slice.call(arguments,1),isW=WR.indexOf(fn)>=0,quiet=CALLQ;CALLQ=false;
+ var key=isW?fn+'|'+JSON.stringify(args):'';if(key&&BZ.fl[key])return BZ.fl[key];
+ var btn=null;if(isW&&!quiet&&LASTBTN&&Date.now()-LASTBTN.t<1500&&LASTBTN.el.isConnected&&!LASTBTN.el.disabled){btn=LASTBTN.el;btn._h=btn.innerHTML;btn.disabled=true;btn.innerHTML='⏳ Saving…'}
+ BZ.n++;BZ.label=fn==='googleLogin'?'⏳ Signing in…':isW?'⏳ Saving…':'⏳ Loading…';BZ.vis=!quiet;
+ if(!BZ.slow)BZ.slow=setTimeout(function(){if(BZ.n){BZ.label='⏳ Still working… slow connection';BZ.vis=true;busyShow()}},5000);busyShow();
+ var done=function(ok){BZ.n--;if(key)delete BZ.fl[key];busyShow();
+  if(btn){if(ok&&btn.isConnected){btn.innerHTML='✅ Saved';setTimeout(function(){if(btn.isConnected){btn.innerHTML=btn._h;btn.disabled=false}},1200)}else{btn.innerHTML=btn._h;btn.disabled=false}}};
+ var p=call0.apply(null,[fn].concat(args)).then(function(d){done(true);if(isW)hideErr();return d},function(e){done(false);
+  if(String(e&&e.message)==='offline'&&isW&&!quiet)showErr('⚠️ Not saved – no internet connection.',function(){call.apply(null,[fn].concat(args)).then(function(){toast('✅ Saved');render()})});
+  throw e});
+ if(key)BZ.fl[key]=p;return p}
+function showErr(msg,retry){var e=$('errbar');e.innerHTML=esc(msg)+(retry?'<button class="btn sm">↻ Retry</button>':'')+'<button class="btn sec sm">✕</button>';e.style.display='block';
+ var bs=e.querySelectorAll('button');if(retry)bs[0].onclick=function(){hideErr();retry()};bs[bs.length-1].onclick=hideErr}
+function hideErr(){var e=$('errbar');if(e)e.style.display='none'}
+/* ---------- auto-save ---------- */
+var AS={};
+function asSet(st,msg){S.asSt=st;S.asMsg=msg;var el=$('asb');if(!el)return;el.className='asb'+(st==='ing'?' ing':st==='err'?' err':'');el.innerHTML=msg;el.onclick=st==='err'?function(){Object.keys(AS).forEach(function(k){if(AS[k].failed)asRun(k)})}:null}
+function asBar(){var st=S.asSt||'ok';return '<div id="asb" class="asb'+(st==='ing'?' ing':st==='err'?' err':'')+'">'+(S.asMsg||'✅ Changes save automatically')+'</div>'}
+function autosave(key,fn,delay){var a=AS[key]=AS[key]||{};a.fn=fn;a.failed=false;clearTimeout(a.t);asSet('ing','✏️ Saving changes…');a.t=setTimeout(function(){asRun(key)},delay==null?900:delay)}
+function asRun(key){var a=AS[key];if(!a)return Promise.resolve();clearTimeout(a.t);a.t=null;var fn=a.fn;a.fn=null;if(!fn)return a.p||Promise.resolve();
+ asSet('ing','⏳ Saving…');CALLQ=true;
+ a.p=fn().then(function(){a.failed=false;if(!AS[key].fn){var d=new Date();asSet('ok','✅ All changes saved · '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2))}},function(e){a.failed=true;a.fn=a.fn||fn;asSet('err',String(e&&e.message)==='conflict'?'⚠️ Not saved – someone else changed this class (see message)':'⚠️ Not saved – tap here to retry')});
+ return a.p}
+function asPending(){return Object.keys(AS).some(function(k){return AS[k].t||AS[k].failed})}
+function flushAS(){Object.keys(AS).forEach(function(k){if(AS[k].t)asRun(k)})}
+window.addEventListener('beforeunload',function(e){if(asPending()){flushAS();e.preventDefault();e.returnValue=''}});
+
 function nameOf(e){var p=(S.data.people||[]).filter(function(x){return x.email===e})[0];return p?p.name:e}
 
 /* ---------- login ---------- */
@@ -97,7 +135,7 @@ function initG(){if(!(window.google&&google.accounts&&google.accounts.id)){setTi
 function doLogout(){call('logout',S.token);S.token='';S.data=null;localStorage.removeItem('erhts_tok');localStorage.removeItem('erhts_boot');showLogin()}
 
 /* ---------- shell ---------- */
-function load(date){var key='erhts_boot';
+function load(date){flushAS();var key='erhts_boot';
  if(!date&&!S.data){try{var c=JSON.parse(localStorage.getItem(key)||'null');if(c&&c.user){S.data=c;S.date=c.date;$('hdr').style.display='flex';$('who').textContent=c.user.name;fixView(c);nav();render();S.stale=true}}catch(e){}}
  if(!S.data)$('app').innerHTML='<div class="spin">Loading…</div>';
  return call('bootstrap',S.token,date||S.date).then(function(d){var first=!S.data||S.stale;S.data=d;S.date=d.date;S.stale=false;S.rost={};
@@ -120,7 +158,7 @@ function nav(){var u=S.data.user,G;
   return '<span class="ng"><button class="'+(on?'on':'')+'" onclick="event.stopPropagation();navOpen('+i+')">'+g[0]+(on?' · <b>'+lab[S.view].replace(/^[^A-Za-z]+/,'')+'</b>':'')+' ▾</button><div class="dd" id="dd'+i+'">'+g[1].map(function(x){return '<a class="'+(x[0]===S.view?'on':'')+'" onclick="go(\''+x[0]+'\')">'+x[1]+'</a>'}).join('')+'</div></span>'}).join('')}
 function navOpen(i){var d=$('dd'+i),was=d.classList.contains('show');document.querySelectorAll('nav .dd').forEach(function(x){x.classList.remove('show')});if(!was)d.classList.add('show')}
 document.addEventListener('click',function(){document.querySelectorAll('nav .dd.show').forEach(function(x){x.classList.remove('show')})});
-function go(v){S.view=v;nav();render()}
+function go(v){flushAS();S.asSt='';S.asMsg='';S.view=v;nav();render()}
 function syear(d){var y=+d.slice(0,4),m=+d.slice(5,7),s=m>=9?y:y-1;return s+'-'+String(s+1).slice(2)}
 function noteOf(d){return (S.data.notes||{})[d]||''}
 function dateSel(){var g={};S.data.dates.forEach(function(d){(g[syear(d)]=g[syear(d)]||[]).push(d)});
@@ -138,35 +176,36 @@ function vHome(){var d=S.data, my=d.mySessions;
  $('app').innerHTML=h}
 
 /* ---------- mark attendance ---------- */
-function openMark(sid){S.sid=sid;S.view='mark';nav();var pre=S.rost&&S.rost[sid];
+function openMark(sid){flushAS();S.asSt='';S.asMsg='';S.sid=sid;S.view='mark';nav();var pre=S.rost&&S.rost[sid];
  var use=function(r){r.students.forEach(function(s){if(s.status==='L')s.status='P';if(!s.status&&s.late)s.status='P';else if(!s.status&&s.reported)s.status='AI'});S.roster=r;vMark()};
  if(pre){use(JSON.parse(JSON.stringify(pre)));return}
  $('app').innerHTML='<div class="spin">Loading class list…</div>';call('getRoster',S.token,S.date,sid).then(use)}
 function vMark(){var r=S.roster;if(!r)return go('home');var s=r.session,groups={};r.students.forEach(function(x){(groups[x.cls]=groups[x.cls]||[]).push(x)});
  var h='<div class="card"><button class="btn sec sm" onclick="go(\'home\')">← Back</button><h2 style="margin:10px 0 2px">'+s.classes.join(' + ')+(s.classes.length>1?' <span class="pill comb">Combined</span>':'')+'</h2><div class="muted">'+fmt(S.date)+' · '+r.students.length+' students</div>'+
- '<div class="row" style="margin-top:10px"><button class="btn gold" onclick="allPresent()">✅ Mark all present</button><span class="muted">then tap only the exceptions</span></div></div><div class="card">';
+ '<div class="row" style="margin-top:10px"><button class="btn gold" onclick="allPresent()">✅ Mark all present</button><span class="muted">then tap only the exceptions</span></div></div>'+asBar()+'<div class="card">';
  Object.keys(groups).forEach(function(c){h+='<div class="grp">'+c+' · '+groups[c].length+'</div>';groups[c].forEach(function(x){
   h+='<div class="stu"><div><div class="nm">'+esc(x.name)+flg(x.flags)+'</div>'+(x.late?'<div><span class="lt">⏰ arrived '+esc(x.late)+'</span></div>':'')+(x.reported?'<div class="rp">Absence reported: '+esc(x.reported)+'</div>':'')+'</div><div class="seg">'+['P','O','A','AI'].map(function(k){return '<button title="'+STATUS[k]+'" class="'+k+(x.status===k?' sel':'')+'" onclick="setSt(\''+x.id+'\',\''+k+'\')">'+(k==='AI'?'A·i':k)+'</button>'}).join('')+'<button title="Late arrival" class="L'+(x.late?' sel':'')+'" style="margin-left:6px" onclick="markLateT(\''+x.id+'\')">⏰</button></div></div>'})});
  var c=function(k){return r.students.filter(function(x){return x.status===k}).length};
- h+='<p class="muted" style="margin-top:12px">Present '+(c('P')+c('L')+c('O'))+' · Absent '+(c('A')+c('AI'))+' · Late '+r.students.filter(function(x){return x.late}).length+' · Not marked '+r.students.filter(function(x){return !x.status}).length+'</p><button class="btn" style="width:100%" onclick="saveMarks()">💾 Save attendance</button><p class="muted">P = present · O = online · A = absent · A·i = absent, informed · ⏰ = late arrival (saved with the time; PC members can also mark it at the entrance)</p>'+flgLegend()+'</div>';
+ h+='<p class="muted" style="margin-top:12px">Present '+(c('P')+c('L')+c('O'))+' · Absent '+(c('A')+c('AI'))+' · Late '+r.students.filter(function(x){return x.late}).length+' · Not marked '+r.students.filter(function(x){return !x.status}).length+'</p><p class="muted">P = present · O = online · A = absent · A·i = absent, informed · ⏰ = late arrival (saved with the time; PC members can also mark it at the entrance)</p>'+flgLegend()+'</div>';
  $('app').innerHTML=h}
 function markLateT(id){var x=S.roster.students.filter(function(s){return s.id===id})[0];
  if(x.late){if(!window.confirm('Remove the late mark ('+x.late+') for '+x.name+'?'))return;call('lateUndo',S.token,S.date,id).then(function(){x.late='';vMark();toast('Late mark removed')});return}
  var t=window.prompt('Arrival time for '+x.name+' (HH:MM)',hhmm());if(t===null)return;
- call('lateMark',S.token,S.date,id,t).then(function(r){var m=r.late.filter(function(l){return l.id===id})[0];x.late=m?m.time:t;if(x.status==='A'||x.status==='AI'||!x.status)x.status='P';if(S.rost)delete S.rost[S.sid];vMark();toast('⏰ '+x.name+' late at '+x.late)})}
-function setSt(id,k){S.roster.students.forEach(function(x){if(x.id===id)x.status=k});vMark()}
-function allPresent(){S.roster.students.forEach(function(x){if(x.status!=='AI')x.status='P'});vMark()}
-function saveMarks(force){var miss=S.roster.students.filter(function(x){return !x.status});if(miss.length){toast('Please mark all students ('+miss.length+' left)');return}
- var sid=S.sid;call('saveAttendance',S.token,S.date,sid,S.roster.students.map(function(x){return {id:x.id,cls:x.cls,status:x.status,note:x.reported||''}}),S.roster.ver||{},!!force).then(function(r){
-  if(r.conflict){showConflict(r);return}
-  S.roster.ver=r.ver;closeModal();toast('✅ Saved '+r.saved+' students at '+r.at.slice(11));if(S.rost)delete S.rost[sid]})}
+ call('lateMark',S.token,S.date,id,t).then(function(r){var m=r.late.filter(function(l){return l.id===id})[0];x.late=m?m.time:t;if(x.status==='A'||x.status==='AI'||!x.status)x.status='P';if(S.rost)delete S.rost[S.sid];vMark();attAuto(300);toast('⏰ '+x.name+' late at '+x.late)})}
+function setSt(id,k){S.roster.students.forEach(function(x){if(x.id===id)x.status=k});vMark();attAuto()}
+function allPresent(){S.roster.students.forEach(function(x){if(x.status!=='AI')x.status='P'});vMark();attAuto(300)}
+function attSaver(force){var r=S.roster,sid=S.sid,date=S.date;return function(){var m=r.students.filter(function(x){return x.status}).map(function(x){return {id:x.id,cls:x.cls,status:x.status,note:x.reported||''}});if(!m.length)return Promise.resolve();
+ return call('saveAttendance',S.token,date,sid,m,r.ver||{},!!force).then(function(res){if(res.conflict){if(S.roster===r)showConflict(res);throw new Error('conflict')}r.ver=res.ver;if(S.rost)delete S.rost[sid]})}}
+function attAuto(delay){autosave('att',attSaver(false),delay)}
+function saveMarks(force){closeModal();autosave('att',attSaver(!!force),0)}
 var SL={P:'Present',L:'Late',A:'Absent',AI:'Absent (informed)',O:'Online'};
+
 function showConflict(r){S.conf=r;var diff=S.roster.students.filter(function(x){return r.theirs[x.id]&&r.theirs[x.id]!==x.status});
  var h='<div style="font-size:16px;font-weight:700;color:var(--wa)">⚠️ '+esc(r.by)+' saved this class at '+esc(r.at)+', after you opened it.</div>'+
   (diff.length?'<p style="margin:10px 0 6px">'+diff.length+' student'+(diff.length>1?'s are':' is')+' different:</p>'+diff.map(function(x){return '<div style="padding:4px 0">• <b>'+esc(x.name)+'</b> — '+esc(r.by)+': <b>'+SL[r.theirs[x.id]]+'</b>, you: <b>'+SL[x.status]+'</b></div>'}).join(''):'<p>Your marks are the same as theirs.</p>')+
   '<div class="row" style="margin-top:14px"><button class="btn" onclick="useTheirs()">Use '+esc(r.by)+'\'s marks</button><button class="btn sec" onclick="saveMarks(true)">Save mine anyway</button></div>';
  openModal(h)}
-function useTheirs(){var r=S.conf;S.roster.students.forEach(function(x){if(r.theirs[x.id])x.status=r.theirs[x.id]});S.roster.ver=r.ver;closeModal();vMark();toast('Loaded '+r.by+'\'s marks – check and tap Save')}
+function useTheirs(){var r=S.conf;S.roster.students.forEach(function(x){if(r.theirs[x.id])x.status=r.theirs[x.id]});S.roster.ver=r.ver;closeModal();vMark();asSet('ok','✅ Showing '+esc(r.by)+'\'s marks (already saved)');toast('Loaded '+r.by+'\'s marks')}
 function openModal(inner){var m=$('modal');if(!m){m=document.createElement('div');m.id='modal';document.body.appendChild(m)}
  m.innerHTML='<div style="position:fixed;inset:0;background:rgba(20,25,60,.45);z-index:30;display:flex;align-items:center;justify-content:center;padding:16px" onclick="if(event.target===this)closeModal()"><div class="card" style="max-width:460px;width:100%;margin:0">'+inner+'</div></div>'}
 function closeModal(){var m=$('modal');if(m)m.innerHTML=''}
@@ -290,15 +329,15 @@ function kp(l,v,c){return '<div class="kpi"><div class="l">'+l+'</div><div class
 function al(t,arr,f){return '<p style="margin:8px 0 4px"><b>'+t+'</b> <span class="pill '+(arr.length?'A':'P')+'">'+arr.length+'</span></p>'+arr.map(function(x){return '<div class="muted">• '+esc(x.name)+' ('+x.cls+') – '+f(x)+'</div>'}).join('')}
 
 /* ---------- Saturday plan (M3) ---------- */
-function vPlan(){var d=S.data;S.edit=JSON.parse(JSON.stringify(d.plan));drawPlan()}
-function drawPlan(){var d=S.data,teachers=d.people.filter(function(p){return p.active!==false&&String(p.active).toUpperCase()!=='FALSE'});
- var h='<div class="card"><div class="row" style="justify-content:space-between"><div><h2 style="margin:0">Saturday plan</h2><div class="muted">Only for this date. Next Saturday starts again as normal classes.</div></div>'+dateSel()+'</div>'+(S.data.plan[0]&&!S.data.plan[0].saved?'<p class="muted">ℹ️ Default plan (not saved yet).</p>':'')+'</div>';
+function vPlan(){var d=S.data;S.edit=JSON.parse(JSON.stringify(d.plan));S.planInit=true;drawPlan()}
+function drawPlan(){if(S.planInit)S.planInit=false;else planAuto();var d=S.data,teachers=d.people.filter(function(p){return p.active!==false&&String(p.active).toUpperCase()!=='FALSE'});
+ var h='<div class="card"><div class="row" style="justify-content:space-between"><div><h2 style="margin:0">Saturday plan</h2><div class="muted">Only for this date. Next Saturday starts again as normal classes.</div></div>'+dateSel()+'</div>'+(S.data.plan[0]&&!S.data.plan[0].saved&&!S.planSaved?'<p class="muted">ℹ️ Default plan (not saved yet) – any change saves it automatically.</p>':'')+'</div>'+asBar();
  S.edit.forEach(function(s,i){var comb=s.classes.length>1;h+='<div class="card sess"><div class="row" style="justify-content:space-between"><h3 style="margin:0">'+s.classes.join(' + ')+(comb?' <span class="pill comb">Combined</span>':'')+(s.teachers.length?'':' <span class="pill A">No teacher</span>')+'</h3>'+(comb?'<button class="btn sec sm" onclick="splitS('+i+')">Split</button>':'')+'</div>'+
   '<div class="muted" style="margin-top:8px">Teacher(s):</div><div>'+(s.teachers.length?s.teachers.map(function(e){return '<span class="chip on" title="Tap to remove" onclick="togT('+i+',\''+e+'\')">'+esc(nameOf(e))+' ✕</span>'}).join(''):'<span class="muted">none yet</span>')+'</div>'+tSel(i,s,teachers)+'<div class="row" style="margin-top:8px">'+
-  '<select onchange="S.edit['+i+'].mode=this.value"><option'+(s.mode!=='Online'?' selected':'')+'>In class</option><option'+(s.mode==='Online'?' selected':'')+'>Online</option></select>'+
-  '<input placeholder="Room" value="'+esc(s.room)+'" onchange="S.edit['+i+'].room=this.value" style="width:110px"></div></div>'});
+  '<select onchange="S.edit['+i+'].mode=this.value;planAuto()"><option'+(s.mode!=='Online'?' selected':'')+'>In class</option><option'+(s.mode==='Online'?' selected':'')+'>Online</option></select>'+
+  '<input placeholder="Room" value="'+esc(s.room)+'" onchange="S.edit['+i+'].room=this.value;planAuto()" style="width:110px"></div></div>'});
  h+='<div class="card"><h3>Combine classes</h3><div id="cb">'+S.edit.map(function(s,i){return '<span class="chip" data-i="'+i+'" onclick="this.classList.toggle(\'on\')">'+s.classes.join(' + ')+'</span>'}).join('')+'</div><button class="btn sec" style="margin-top:8px" onclick="combine()">🔗 Combine selected</button></div>'+
-  '<div class="row"><button class="btn" onclick="savePl()">💾 Save plan for '+fmt(S.date)+'</button><button class="btn sec" onclick="vPlan()">Reset</button></div>';
+  '';
  $('app').innerHTML=h}
 function tSel(i,s,teachers){var own=[],oth=[];teachers.forEach(function(p){if(s.teachers.indexOf(p.email)>=0)return;var cs=String(p.classes||'').split(',').map(function(x){return x.trim()});(s.classes.some(function(c){return cs.indexOf(c)>=0})?own:oth).push(p)});
  var o=function(a){return a.map(function(p){return '<option value="'+esc(p.email)+'">'+esc(p.name)+(p.classes?' – '+esc(p.classes):'')+'</option>'}).join('')};
@@ -308,7 +347,9 @@ function combine(){var idx=[].slice.call(document.querySelectorAll('#cb .chip.on
  var m={id:'',classes:[],teachers:[],mode:'In class',room:'',note:''};idx.forEach(function(i){m.classes=m.classes.concat(S.edit[i].classes);S.edit[i].teachers.forEach(function(t){if(m.teachers.indexOf(t)<0)m.teachers.push(t)})});
  S.edit=S.edit.filter(function(s,i){return idx.indexOf(i)<0});S.edit.splice(idx[0],0,m);drawPlan()}
 function splitS(i){var s=S.edit[i];var parts=s.classes.map(function(c){return {id:'',classes:[c],teachers:s.teachers.slice(),mode:s.mode,room:'',note:''}});S.edit.splice.apply(S.edit,[i,1].concat(parts));drawPlan()}
-function savePl(){call('savePlan',S.token,S.date,S.edit).then(function(p){S.data.plan=p;toast('✅ Plan saved');load(S.date)})}
+function planAuto(){var date=S.date,ed=S.edit;S.planSaved=true;autosave('plan',function(){return call('savePlan',S.token,date,JSON.parse(JSON.stringify(ed))).then(function(p){if(S.date===date)S.data.plan=p;quietBoot()})})}
+function savePl(){planAuto()}
+function quietBoot(){clearTimeout(S.qbT);S.qbT=setTimeout(function(){CALLQ=true;call('bootstrap',S.token,S.date).then(function(d){var ed=S.edit;S.data=d;try{localStorage.setItem('erhts_boot',JSON.stringify(d))}catch(e){}S.edit=ed})},1500)}
 
 /* ---------- availability grid ---------- */
 function vGrid(){$('app').innerHTML='<div class="spin">Loading…</div>';call('availabilityGrid',S.token).then(function(r){S.grid=r.g?r:{g:r,t:{},m:{}};
@@ -330,16 +371,18 @@ function vMsg(){$('app').innerHTML='<div class="spin">Preparing messages…</div
 function msgBox(title,txt){var id='m'+Math.random().toString(36).slice(2);return '<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">'+title+'</h3><button class="btn sm" onclick="navigator.clipboard.writeText(document.getElementById(\''+id+'\').textContent);toast(\'Copied\')">📋 Copy</button></div><pre class="msg" id="'+id+'">'+esc(txt)+'</pre></div>'}
 
 /* ---------- people (M1) ---------- */
-function vPeople(){var d=S.data;var h='<div class="card"><h2>People</h2><p class="muted">Only people listed here can log in. Teachers see only the classes in their "Classes" (plus combined sessions on the day they are assigned).</p><table><tr><th>Name</th><th>Email</th><th>Roles</th><th>Classes</th><th></th></tr>';
+function vPeople(){var d=S.data;var h='<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">People</h2><button class="btn" onclick="addP()">➕ Add person</button></div><p class="muted">Only people listed here can log in. Teachers see only the classes in their "Classes" (plus combined sessions on the day they are assigned).</p><table><tr><th>Name</th><th>Email</th><th>Roles</th><th>Classes</th><th></th></tr>';
  d.people.forEach(function(p,i){h+='<tr><td>'+esc(p.name)+'</td><td class="muted">'+esc(p.email)+'</td><td>'+esc(p.role)+'</td><td>'+esc(p.classes||'')+'</td><td><button class="btn sec sm" onclick="editP('+i+')">Edit</button></td></tr>'});
- h+='</table></div><div class="card" id="pf"><h3>Add / edit person</h3><div class="row"><input id="pn" placeholder="Name"><input id="pe" type="email" placeholder="email@gmail.com"></div><p class="muted" style="margin-bottom:4px">Roles (tick one or more):</p><div id="pr"><span class="chip on" data-r="teacher" onclick="this.classList.toggle(\'on\')">Teacher</span><span class="chip" data-r="admin" onclick="this.classList.toggle(\'on\')">Admin</span><span class="chip" data-r="pc" onclick="this.classList.toggle(\'on\')">Parent council</span><span class="chip" data-r="pcadmin" onclick="this.classList.toggle(\'on\')">PC admin</span><span class="chip" data-r="libadmin" onclick="this.classList.toggle(\'on\')">Library admin</span></div>'+
- '<p class="muted">Classes:</p><div id="pc">'+(S.data.classNames||[]).map(function(c){return '<span class="chip" onclick="this.classList.toggle(\'on\')">'+c+'</span>'}).join('')+'</div>'+
- '<label class="muted"><input type="checkbox" id="pa" checked> Active</label><br><button class="btn" style="margin-top:8px" onclick="saveP()">💾 Save person</button></div>';
+ h+='</table></div>';
  $('app').innerHTML=h}
-function editP(i){var p=S.data.people[i];$('pn').value=p.name;$('pe').value=p.email;var rs=String(p.role||'teacher').toLowerCase().split(/[,;+\/]+/).map(function(s){return s.replace(/\s+/g,'')});[].slice.call(document.querySelectorAll('#pr .chip')).forEach(function(c){c.classList.toggle('on',rs.indexOf(c.dataset.r)>=0)});$('pa').checked=String(p.active).toUpperCase()!=='FALSE';var cs=String(p.classes||'').split(',').map(function(s){return s.trim()});[].slice.call(document.querySelectorAll('#pc .chip')).forEach(function(c){c.classList.toggle('on',cs.indexOf(c.textContent)>=0)});$('pf').scrollIntoView()}
+function formP(){return '<h3 id="pft" style="margin-top:0">Add a person</h3><div class="row"><input id="pn" placeholder="Name"><input id="pe" type="email" placeholder="email@gmail.com"></div><p class="muted" style="margin-bottom:4px">Roles (tick one or more):</p><div id="pr"><span class="chip on" data-r="teacher" onclick="this.classList.toggle(\'on\')">Teacher</span><span class="chip" data-r="admin" onclick="this.classList.toggle(\'on\')">Admin</span><span class="chip" data-r="pc" onclick="this.classList.toggle(\'on\')">Parent council</span><span class="chip" data-r="pcadmin" onclick="this.classList.toggle(\'on\')">PC admin</span><span class="chip" data-r="libadmin" onclick="this.classList.toggle(\'on\')">Library admin</span></div>'+
+ '<p class="muted">Classes:</p><div id="pc">'+(S.data.classNames||[]).map(function(c){return '<span class="chip" onclick="this.classList.toggle(\'on\')">'+c+'</span>'}).join('')+'</div>'+
+ '<label class="muted"><input type="checkbox" id="pa" checked> Active</label><div class="row" style="margin-top:10px"><button class="btn" onclick="saveP()">💾 Save person</button><button class="btn sec" onclick="closeModal()">Cancel</button></div>'}
+function addP(){openModal(formP())}
+function editP(i){var p=S.data.people[i];openModal(formP());$('pft').textContent='Edit '+p.name;$('pn').value=p.name;$('pe').value=p.email;var rs=String(p.role||'teacher').toLowerCase().split(/[,;+\/]+/).map(function(s){return s.replace(/\s+/g,'')});[].slice.call(document.querySelectorAll('#pr .chip')).forEach(function(c){c.classList.toggle('on',rs.indexOf(c.dataset.r)>=0)});$('pa').checked=String(p.active).toUpperCase()!=='FALSE';var cs=String(p.classes||'').split(',').map(function(s){return s.trim()});[].slice.call(document.querySelectorAll('#pc .chip')).forEach(function(c){c.classList.toggle('on',cs.indexOf(c.textContent)>=0)})}
 function isG(e){return /@(gmail|googlemail)\.com$/i.test(String(e).trim())}
 function saveP(){var e=$('pe').value.trim();if(!e||!$('pn').value.trim()){toast('Name and email are required');return}if(!isG(e)&&!window.confirm(e+' is not a Gmail address. Login works only with a Google account. Save anyway?'))return;
- call('savePerson',S.token,{name:$('pn').value.trim(),email:e,role:[].slice.call(document.querySelectorAll('#pr .chip.on')).map(function(c){return c.dataset.r}).join(', ')||'teacher',active:$('pa').checked,classes:[].slice.call(document.querySelectorAll('#pc .chip.on')).map(function(c){return c.textContent}).join(', ')}).then(function(){toast('✅ Saved');load(S.date)})}
+ call('savePerson',S.token,{name:$('pn').value.trim(),email:e,role:[].slice.call(document.querySelectorAll('#pr .chip.on')).map(function(c){return c.dataset.r}).join(', ')||'teacher',active:$('pa').checked,classes:[].slice.call(document.querySelectorAll('#pc .chip.on')).map(function(c){return c.textContent}).join(', ')}).then(function(){closeModal();toast('✅ Saved');load(S.date)})}
 
 /* ---------- students (active / inactive) ---------- */
 function vStud(){$('app').innerHTML='<div class="spin">Loading…</div>';call('listStudents',S.token).then(function(l){S.studs=l;$('app').innerHTML='<div class="card"><h2>Students</h2><p class="muted" id="scnt"></p><input placeholder="Search student, ID, class or parent" oninput="S.sf=this.value;drawStud()" style="width:100%"></div><div class="card" id="stbl"></div>';S.sf='';drawStud()})}
@@ -369,28 +412,30 @@ function vTDash(){$('app').innerHTML='<div class="spin">Loading your dashboard�
 
 /* ---------- classes (admin) ---------- */
 function vCls(){$('app').innerHTML='<div class="spin">Loading…</div>';call('listClasses',S.token).then(function(l){S.cls=l;drawCls()})}
-function drawCls(){var h='<div class="card"><h2>Classes</h2><p class="muted">Order sets how classes appear everywhere in the app. Inactive classes are hidden from plans, dashboards and class lists, but their history is kept.</p></div><div class="card"><table><tr><th>Order</th><th>Class</th><th class="hm">Teachers / backup</th><th>Students</th><th>Status</th><th></th></tr>';
+function drawCls(){var h='<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Classes</h2><button class="btn" onclick="addCls()">➕ Add class</button></div><p class="muted">Order sets how classes appear everywhere in the app. Inactive classes are hidden from plans, dashboards and class lists, but their history is kept.</p></div><div class="card"><table><tr><th>Order</th><th>Class</th><th class="hm">Teachers / backup</th><th>Students</th><th>Status</th><th></th></tr>';
  S.cls.forEach(function(c,i){h+='<tr><td>'+esc(c.order)+'</td><td><b>'+esc(c.name)+'</b></td><td class="hm muted">'+esc(c.teachers)+(c.backup?'<br>Backup: '+esc(c.backup):'')+'</td><td>'+c.students+'</td><td><span class="pill '+(c.active?'P':'X')+'">'+(c.active?'Active':'Inactive')+'</span></td><td class="nw"><button class="btn sec sm" onclick="editCls('+i+')">Edit</button> <button class="btn sec sm" style="color:var(--no);border-color:var(--no)" title="Delete class" onclick="delCls('+i+')">🗑</button></td></tr>'});
- h+='</table></div><div class="card" id="cf"><h3 id="cft">Add a class</h3><div class="row"><input id="cn" placeholder="Class name, e.g. Arumbugal 1" style="flex:2;min-width:180px"><input id="co" type="number" placeholder="Order" style="width:90px"></div>'+
-  '<div class="row" style="margin-top:8px"><input id="ct" placeholder="Teachers (names)" style="flex:1;min-width:160px"><input id="cb" placeholder="Backup (names)" style="flex:1;min-width:160px"></div>'+
-  '<label class="muted" style="display:block;margin-top:8px"><input type="checkbox" id="ca" checked> Active</label><div class="row" style="margin-top:8px"><button class="btn" onclick="saveCls()">💾 Save class</button><button class="btn sec" onclick="drawCls()">Clear</button></div>'+
-  '<p class="muted">Teacher access to a class comes from <b>People → Classes</b>. The names here are for information only.</p></div>';
+ h+='</table></div>';
  $('app').innerHTML=h;S.cedit=null}
-function editCls(i){var c=S.cls[i];S.cedit=c.name;$('cft').textContent='Edit '+c.name;$('cn').value=c.name;$('cn').disabled=true;$('co').value=c.order;$('ct').value=c.teachers;$('cb').value=c.backup;$('ca').checked=c.active;$('cf').scrollIntoView()}
+function formCls(){return '<h3 id="cft" style="margin-top:0">Add a class</h3><div class="row"><input id="cn" placeholder="Class name, e.g. Arumbugal 1" style="flex:2;min-width:180px"><input id="co" type="number" placeholder="Order" style="width:90px"></div>'+
+  '<div class="row" style="margin-top:8px"><input id="ct" placeholder="Teachers (names)" style="flex:1;min-width:160px"><input id="cb" placeholder="Backup (names)" style="flex:1;min-width:160px"></div>'+
+  '<label class="muted" style="display:block;margin-top:8px"><input type="checkbox" id="ca" checked> Active</label><div class="row" style="margin-top:8px"><button class="btn" onclick="saveCls()">💾 Save class</button><button class="btn sec" onclick="closeModal()">Cancel</button></div>'+
+  '<p class="muted">Teacher access to a class comes from <b>People → Classes</b>. The names here are for information only.</p>'}
+function addCls(){S.cedit=null;openModal(formCls())}
+function editCls(i){var c=S.cls[i];S.cedit=c.name;openModal(formCls());$('cft').textContent='Edit '+c.name;$('cn').value=c.name;$('cn').disabled=true;$('co').value=c.order;$('ct').value=c.teachers;$('cb').value=c.backup;$('ca').checked=c.active}
 function delCls(i){var c=S.cls[i];
  if(c.students){toast('⚠️ '+c.name+' still has '+c.students+' active student(s). Move them first, or set it Inactive.');return}
  if(!window.confirm('Delete the class "'+c.name+'"?\n\nThis cannot be undone. It is only allowed if the class has no students and no attendance history.'))return;
  call('deleteClass',S.token,c.name).then(function(l){S.cls=l;drawCls();toast('🗑 '+c.name+' deleted');load(S.date)})}
 function saveCls(){var n=$('cn').value.trim();if(!n){toast('Enter a class name');return}
- call('saveClass',S.token,{name:n,isNew:!S.cedit,order:$('co').value,teachers:$('ct').value.trim(),backup:$('cb').value.trim(),active:$('ca').checked}).then(function(l){S.cls=l;drawCls();toast('✅ Class saved');load(S.date)})}
+ call('saveClass',S.token,{name:n,isNew:!S.cedit,order:$('co').value,teachers:$('ct').value.trim(),backup:$('cb').value.trim(),active:$('ca').checked}).then(function(l){S.cls=l;closeModal();drawCls();toast('✅ Class saved');load(S.date)})}
 
 /* ---------- school calendar (admin) ---------- */
 function vCal(){$('app').innerHTML='<div class="spin">Loading…</div>';call('listCalendar',S.token).then(function(l){S.cal=l;var ys=l.map(function(r){return r.year});S.calY=S.calY&&ys.indexOf(S.calY)>=0?S.calY:(ys.indexOf(syear(new Date().toISOString().slice(0,10)))>=0?syear(new Date().toISOString().slice(0,10)):ys[ys.length-1]);drawCal()})}
 function drawCal(){var ys=[];S.cal.forEach(function(r){if(ys.indexOf(r.year)<0)ys.push(r.year)});var rows=S.cal.filter(function(r){return r.year===S.calY}),today=new Date().toISOString().slice(0,10);
  var h='<div class="card"><h2>School calendar</h2><p class="muted">These are the school Saturdays used everywhere in the app. Notes (e.g. "Annual Day") are shown to teachers.</p><div>'+ys.map(function(y){return '<span class="chip'+(y===S.calY?' on':'')+'" onclick="S.calY=\''+y+'\';drawCal()">'+y+'</span>'}).join('')+'</div></div>';
- h+='<div class="card"><h3>School year '+esc(S.calY||'')+' · '+rows.length+' Saturdays</h3><table><tr><th>Date</th><th>Note</th><th class="hm">Marked</th><th></th></tr>'+rows.map(function(r){return '<tr'+(r.date<today?' style="opacity:.65"':'')+'><td class="nw">'+fmt(r.date)+'</td><td><input value="'+esc(r.note)+'" placeholder="add note…" style="width:100%;padding:6px 8px;font-size:13px" onchange="calNote(\''+r.date+'\',this.value)"></td><td class="hm">'+(r.marked?r.marked+' rows':'–')+'</td><td>'+(r.marked?'':'<button class="btn sec sm" style="color:var(--no);border-color:var(--no)" onclick="calDel(\''+r.date+'\')">🗑</button>')+'</td></tr>'}).join('')+'</table></div>';
  h+='<div class="card"><h3>Add one date</h3><div class="row"><input type="date" id="cd1"><input id="cn1" placeholder="Note (optional)" style="flex:1;min-width:150px"><button class="btn" onclick="calAdd1()">➕ Add</button></div></div>';
  h+='<div class="card"><h3>New school year</h3><p class="muted">Pick the first and last school day. The app lists every Saturday in between; untick holidays, then add them.</p><div class="row"><label class="muted">From <input type="date" id="cy1"></label><label class="muted">To <input type="date" id="cy2"></label><button class="btn sec" onclick="calGen()">List Saturdays</button></div><div id="cgen"></div></div>';
+ h+='<div class="card"><h3>School year '+esc(S.calY||'')+' · '+rows.length+' Saturdays</h3><table><tr><th>Date</th><th>Note</th><th class="hm">Marked</th><th></th></tr>'+rows.map(function(r){return '<tr'+(r.date<today?' style="opacity:.65"':'')+'><td class="nw">'+fmt(r.date)+'</td><td><input value="'+esc(r.note)+'" placeholder="add note…" style="width:100%;padding:6px 8px;font-size:13px" onchange="calNote(\''+r.date+'\',this.value)"></td><td class="hm">'+(r.marked?r.marked+' rows':'–')+'</td><td>'+(r.marked?'':'<button class="btn sec sm" style="color:var(--no);border-color:var(--no)" onclick="calDel(\''+r.date+'\')">🗑</button>')+'</td></tr>'}).join('')+'</table></div>';
  $('app').innerHTML=h}
 function calSaved(l){S.cal=l;drawCal();load(S.date)}
 function calNote(d,n){call('saveCalendarDates',S.token,[{date:d,note:n}]).then(function(l){S.cal=l;toast('Note saved');load(S.date)})}
@@ -424,9 +469,9 @@ function drawPC(){var r=S.pcd,ds=r.duties.filter(function(d){return d.active}),d
  var h='<div class="card"><h2>PC roster</h2><div>'+r.years.map(function(y){return '<span class="chip'+(y===r.year?' on':'')+'" onclick="S.pcDate=null;vPC(\''+y+'\')">'+y+'</span>'}).join('')+'</div>'+
   (r.members.filter(function(m){return m.active}).length?'':'<p class="pill L" style="margin-top:8px">Add people in "PC members" first.</p>')+'</div>';
  if(!r.dates.length){$('app').innerHTML=h+'<div class="card muted">No school dates in this year. Add them in School calendar.</div>';return}
- h+='<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Edit one Saturday</h3><select onchange="S.pcDate=this.value;drawPC()">'+r.dates.map(function(d){return '<option value="'+d+'"'+(d===S.pcDate?' selected':'')+'>'+fmt(d)+(r.notes[d]?' – '+esc(r.notes[d]):'')+'</option>'}).join('')+'</select></div>';
- h+='<div id="pcday">'+ds.map(function(d){var x=day[d.name]||{};return '<div data-duty="'+esc(d.name)+'" style="border-top:1px solid var(--ln);padding:10px 0"><div style="font-weight:600;margin-bottom:6px">'+(DICON[d.name]||'•')+' '+esc(d.name)+'</div><div class="row"><label class="muted" style="flex:1;min-width:150px">Primary<br><select class="pp" style="width:100%">'+pcOpt(x.p,r.members)+'</select></label><label class="muted" style="flex:1;min-width:150px">Secondary<br><select class="ps" style="width:100%">'+pcOpt(x.s,r.members)+'</select></label><label class="muted" style="flex:1;min-width:150px">Note<br><input class="pn" value="'+esc(x.n||'')+'" placeholder="optional" style="width:100%"></label></div></div>'}).join('')+'</div>'+
-  '<button class="btn" style="margin-top:10px" onclick="savePCDay()">💾 Save roster for '+fmt(S.pcDate)+'</button></div>';
+ h+=asBar()+'<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Edit one Saturday</h3><select onchange="flushAS();S.pcDate=this.value;drawPC()">'+r.dates.map(function(d){return '<option value="'+d+'"'+(d===S.pcDate?' selected':'')+'>'+fmt(d)+(r.notes[d]?' – '+esc(r.notes[d]):'')+'</option>'}).join('')+'</select></div>';
+ h+='<div id="pcday">'+ds.map(function(d){var x=day[d.name]||{};return '<div data-duty="'+esc(d.name)+'" style="border-top:1px solid var(--ln);padding:10px 0"><div style="font-weight:600;margin-bottom:6px">'+(DICON[d.name]||'•')+' '+esc(d.name)+'</div><div class="row"><label class="muted" style="flex:1;min-width:150px">Primary<br><select class="pp" style="width:100%" onchange="pcAuto()">'+pcOpt(x.p,r.members)+'</select></label><label class="muted" style="flex:1;min-width:150px">Secondary<br><select class="ps" style="width:100%" onchange="pcAuto()">'+pcOpt(x.s,r.members)+'</select></label><label class="muted" style="flex:1;min-width:150px">Note<br><input class="pn" value="'+esc(x.n||'')+'" placeholder="optional" style="width:100%" onchange="pcAuto()"></label></div></div>'}).join('')+'</div>'+
+  '</div>';
  // year overview
  var nm={};r.members.forEach(function(m){nm[m.id]=m.name});var sh=function(id){return id?esc((nm[id]||'?').split(' ')[0]):'<span style="color:var(--no)">⚠</span>'};
  h+='<div class="card"><h3>Year overview '+r.year+'</h3><p class="muted">Primary / backup. ⚠ = missing. Tap a date to edit it.</p><div style="overflow-x:auto"><table><tr><th>Date</th>'+ds.map(function(d){return '<th class="nw">'+(DICON[d.name]||'')+' '+esc(d.name)+'</th>'}).join('')+'</tr>'+
@@ -436,22 +481,28 @@ function drawPC(){var r=S.pcd,ds=r.duties.filter(function(d){return d.active}),d
  h+='<div class="card"><h3>Duties per person ('+r.year+')</h3><p class="muted">Fewest first – helps to involve everyone.</p>'+ms.map(function(m){var n=r.count[m.id]||0;return '<span class="chip" style="cursor:default">'+esc(m.name)+' <b class="pill '+(n?'P':'A')+'" style="padding:1px 7px">'+n+'</b></span>'}).join('')+'</div>';
  // duties setup
  h+='<div class="card"><h3>Duties</h3><table><tr><th>Order</th><th>Duty</th><th>Status</th><th></th></tr>'+r.duties.map(function(d,i){return '<tr><td>'+d.order+'</td><td>'+(DICON[d.name]||'•')+' '+esc(d.name)+'</td><td><span class="pill '+(d.active?'P':'X')+'">'+(d.active?'Active':'Off')+'</span></td><td><button class="btn sec sm" onclick="editDuty('+i+')">Edit</button></td></tr>'}).join('')+'</table>'+
-  '<div class="row" style="margin-top:10px" id="dform"><input id="dn" placeholder="New duty, e.g. Entrance gate" style="flex:1;min-width:170px"><input id="do" type="number" placeholder="Order" style="width:80px"><label class="muted"><input type="checkbox" id="da" checked> Active</label><button class="btn sec" onclick="saveDutyF()">💾 Save duty</button></div></div>';
+  '<button class="btn sec" style="margin-top:10px" onclick="addDuty()">➕ Add duty</button></div>';
  $('app').innerHTML=h;S.dOld=''}
-function savePCDay(){var items=[].slice.call(document.querySelectorAll('#pcday [data-duty]')).map(function(tr){return {duty:tr.dataset.duty,primary:tr.querySelector('.pp').value,secondary:tr.querySelector('.ps').value,note:tr.querySelector('.pn').value.trim()}});
- var bad=items.filter(function(x){return x.primary&&x.primary===x.secondary});if(bad.length){toast('Primary and secondary must be different ('+bad[0].duty+')');return}
- call('saveRosterDay',S.token,S.pcDate,items,S.pcY).then(function(r){S.pcd=r;drawPC();toast('✅ Roster saved for '+fmt(S.pcDate));if(S.pcDate===S.date)load(S.date)})}
-function editDuty(i){var d=S.pcd.duties[i];S.dOld=d.name;$('dn').value=d.name;$('do').value=d.order;$('da').checked=d.active;$('dn').focus()}
+function pcAuto(){var items=[].slice.call(document.querySelectorAll('#pcday [data-duty]')).map(function(tr){return {duty:tr.dataset.duty,primary:tr.querySelector('.pp').value,secondary:tr.querySelector('.ps').value,note:tr.querySelector('.pn').value.trim()}});
+ var bad=items.filter(function(x){return x.primary&&x.primary===x.secondary});if(bad.length){asSet('err','⚠️ Not saved – primary and secondary must be different ('+esc(bad[0].duty)+')');return}
+ var date=S.pcDate,yr=S.pcY;autosave('pc',function(){return call('saveRosterDay',S.token,date,items,yr).then(function(r){S.pcd=r;var a=document.activeElement;if(!(a&&a.closest&&a.closest('#pcday'))&&S.view==='pc'&&S.pcDate===date)drawPC();if(date===S.date)quietBoot()})})}
+function savePCDay(){pcAuto()}
+
+function formD(t){return '<h3 style="margin-top:0">'+t+'</h3><input id="dn" placeholder="Duty name, e.g. Entrance gate" style="width:100%"><div class="row" style="margin-top:8px"><input id="do" type="number" placeholder="Order" style="width:90px"><label class="muted"><input type="checkbox" id="da" checked> Active</label></div><div class="row" style="margin-top:10px"><button class="btn" onclick="saveDutyF()">💾 Save duty</button><button class="btn sec" onclick="closeModal()">Cancel</button></div>'}
+function addDuty(){S.dOld='';openModal(formD('Add a duty'));$('dn').focus()}
+function editDuty(i){var d=S.pcd.duties[i];S.dOld=d.name;openModal(formD('Edit '+esc(d.name)));$('dn').value=d.name;$('do').value=d.order;$('da').checked=d.active}
 function saveDutyF(){var n=$('dn').value.trim();if(!n){toast('Enter a duty name');return}
- call('saveDuty',S.token,{name:n,oldName:S.dOld,order:$('do').value,active:$('da').checked,year:S.pcY}).then(function(r){S.pcd=r;drawPC();toast('✅ Duty saved');load(S.date)})}
+ call('saveDuty',S.token,{name:n,oldName:S.dOld,order:$('do').value,active:$('da').checked,year:S.pcY}).then(function(r){S.pcd=r;closeModal();drawPC();toast('✅ Duty saved');load(S.date)})}
 function vPCM(){$('app').innerHTML='<div class="spin">Loading…</div>';call('pcData',S.token,S.pcY||'').then(function(r){S.pcd=r;S.pcY=r.year;drawPCM()})}
-function drawPCM(){var r=S.pcd;var h='<div class="card"><h2>PC members</h2><p class="muted">Parents and helpers who can be put on the PC roster. Their name and phone are shown to teachers on duty days. Email is optional – only needed if they should log in.</p><table><tr><th>Name</th><th>Phone</th><th class="hm">Email</th><th>Duties '+r.year+'</th><th></th></tr>'+
+function drawPCM(){var r=S.pcd;var h='<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">PC members</h2><button class="btn" onclick="addPCM()">➕ Add member</button></div><p class="muted">Parents and helpers who can be put on the PC roster. Their name and phone are shown to teachers on duty days. Email is optional – only needed if they should log in.</p><table><tr><th>Name</th><th>Phone</th><th class="hm">Email</th><th>Duties '+r.year+'</th><th></th></tr>'+
   r.members.map(function(m,i){return '<tr'+(m.active?'':' style="opacity:.55"')+'><td>'+esc(m.name)+(m.active?'':' <span class="pill X">inactive</span>')+'</td><td class="nw">'+esc(m.phone)+'</td><td class="hm muted">'+esc(m.email)+'</td><td>'+(r.count[m.id]||0)+'</td><td><button class="btn sec sm" onclick="editPCM('+i+')">Edit</button></td></tr>'}).join('')+'</table>'+(r.members.length?'':'<p class="muted">No members yet.</p>')+'</div>'+
-  '<div class="card" id="mform"><h3 id="mft">Add a member</h3><div class="row"><input id="mn" placeholder="Name" style="flex:1;min-width:150px"><input id="mp" placeholder="Phone, e.g. 0176 1234567" style="flex:1;min-width:150px"></div><div class="row" style="margin-top:8px"><input id="me" type="email" placeholder="Email (optional)" style="flex:1;min-width:180px"><label class="muted"><input type="checkbox" id="ma" checked> Active</label></div><div class="row" style="margin-top:8px"><button class="btn" onclick="savePCM()">💾 Save member</button><button class="btn sec" onclick="drawPCM()">Clear</button></div></div>';
+  '';
  $('app').innerHTML=h;S.mId=''}
-function editPCM(i){var m=S.pcd.members[i];S.mId=m.id;$('mft').textContent='Edit '+m.name;$('mn').value=m.name;$('mp').value=m.phone;$('me').value=m.email;$('ma').checked=m.active;$('mform').scrollIntoView()}
+function formM(){return '<h3 id="mft" style="margin-top:0">Add a member</h3><div class="row"><input id="mn" placeholder="Name" style="flex:1;min-width:150px"><input id="mp" placeholder="Phone, e.g. 0176 1234567" style="flex:1;min-width:150px"></div><div class="row" style="margin-top:8px"><input id="me" type="email" placeholder="Email (optional)" style="flex:1;min-width:180px"><label class="muted"><input type="checkbox" id="ma" checked> Active</label></div><div class="row" style="margin-top:8px"><button class="btn" onclick="savePCM()">💾 Save member</button><button class="btn sec" onclick="closeModal()">Cancel</button></div>'}
+function addPCM(){S.mId='';openModal(formM())}
+function editPCM(i){var m=S.pcd.members[i];S.mId=m.id;openModal(formM());$('mft').textContent='Edit '+m.name;$('mn').value=m.name;$('mp').value=m.phone;$('me').value=m.email;$('ma').checked=m.active}
 function savePCM(){var n=$('mn').value.trim();if(!n){toast('Name is required');return}if(!$('mp').value.trim()&&!window.confirm('No phone number – teachers will not be able to call. Save anyway?'))return;
- call('savePCMember',S.token,{id:S.mId,name:n,phone:$('mp').value.trim(),email:$('me').value.trim(),active:$('ma').checked,year:S.pcY}).then(function(r){S.pcd=r;drawPCM();toast('✅ Member saved')})}
+ call('savePCMember',S.token,{id:S.mId,name:n,phone:$('mp').value.trim(),email:$('me').value.trim(),active:$('ma').checked,year:S.pcY}).then(function(r){S.pcd=r;closeModal();drawPCM();toast('✅ Member saved')})}
 
 /* ---------- homework (teachers) ---------- */
 var HWL={D:'Done',P:'Partly',N:'Not done'};
@@ -472,16 +523,16 @@ function drawHW(){var r=S.hwl,h='<div class="card"><button class="btn sec sm" on
 function saveHW(){var t=$('hwt').value.trim();if(!t){toast('Please enter the homework');return}
  call('hwSave',S.token,{cls:S.hwCls,title:t,details:$('hwd').value.trim(),link:$('hwl').value.trim(),due:$('hwdue').value}).then(function(r){S.hwl=r;drawHW();toast('✅ Homework given')})}
 function delHW(id){if(!window.confirm('Delete this homework and its check marks?'))return;call('hwDelete',S.token,id).then(function(r){S.hwl=r;drawHW();toast('Deleted')})}
-function openHWC(id){S.view='hwc';nav();$('app').innerHTML='<div class="spin">Loading…</div>';call('hwGet',S.token,id).then(function(r){S.hwc=r;vHWC()})}
+function openHWC(id){flushAS();S.asSt='';S.asMsg='';S.view='hwc';nav();$('app').innerHTML='<div class="spin">Loading…</div>';call('hwGet',S.token,id).then(function(r){S.hwc=r;vHWC()})}
 function vHWC(){var r=S.hwc;if(!r){go('home');return}var c=function(k){return r.students.filter(function(x){return x.status===k}).length};
- var h='<div class="card"><button class="btn sec sm" onclick="S.view=\'hw\';nav();vHW()">← Back</button><h2 style="margin:10px 0 2px">✅ Check: '+esc(r.hw.title)+'</h2>'+(S.hwl&&S.hwl.list&&S.hwl.list.length>1?'<div style="margin:6px 0"><select onchange="openHWC(this.value)">'+S.hwl.list.map(function(x){return '<option value="'+x.id+'"'+(x.id===r.hw.id?' selected':'')+'>'+esc(x.title)+' · '+fmt(x.date)+'</option>'}).join('')+'</select></div>':'')+'<div class="muted">'+esc(r.hw.cls)+' · due '+(r.hw.due?fmt(r.hw.due):'–')+'</div><div class="row" style="margin-top:10px"><button class="btn gold" onclick="hwAll()">✅ Mark all done</button><span class="muted">then tap only the exceptions</span></div></div><div class="card">';
+ var h='<div class="card"><button class="btn sec sm" onclick="S.view=\'hw\';nav();vHW()">← Back</button><h2 style="margin:10px 0 2px">✅ Check: '+esc(r.hw.title)+'</h2>'+(S.hwl&&S.hwl.list&&S.hwl.list.length>1?'<div style="margin:6px 0"><select onchange="openHWC(this.value)">'+S.hwl.list.map(function(x){return '<option value="'+x.id+'"'+(x.id===r.hw.id?' selected':'')+'>'+esc(x.title)+' · '+fmt(x.date)+'</option>'}).join('')+'</select></div>':'')+'<div class="muted">'+esc(r.hw.cls)+' · due '+(r.hw.due?fmt(r.hw.due):'–')+'</div><div class="row" style="margin-top:10px"><button class="btn gold" onclick="hwAll()">✅ Mark all done</button><span class="muted">then tap only the exceptions</span></div></div>'+asBar()+'<div class="card">';
  r.students.forEach(function(x){h+='<div class="stu"><div class="nm">'+esc(x.name)+'</div><div class="seg">'+[['D','✓','P'],['P','½','L'],['N','✗','A']].map(function(k){return '<button title="'+HWL[k[0]]+'" class="'+k[2]+(x.status===k[0]?' sel':'')+'" onclick="hwSet(\''+x.id+'\',\''+k[0]+'\')">'+k[1]+'</button>'}).join('')+'</div></div>'});
- h+='<p class="muted" style="margin-top:12px">Done '+c('D')+' · Partly '+c('P')+' · Not done '+c('N')+' · Not checked '+r.students.filter(function(x){return !x.status}).length+'</p><button class="btn" style="width:100%" onclick="hwSaveMarks()">💾 Save</button></div>';
+ h+='<p class="muted" style="margin-top:12px">Done '+c('D')+' · Partly '+c('P')+' · Not done '+c('N')+' · Not checked '+r.students.filter(function(x){return !x.status}).length+'</p></div>';
  $('app').innerHTML=h}
-function hwSet(id,k){S.hwc.students.forEach(function(x){if(x.id===id)x.status=k});vHWC()}
-function hwAll(){S.hwc.students.forEach(function(x){x.status='D'});vHWC()}
-function hwSaveMarks(){var m=S.hwc.students.filter(function(x){return x.status}).map(function(x){return {id:x.id,status:x.status}});if(!m.length){toast('Nothing marked yet');return}
- call('hwMark',S.token,S.hwc.hw.id,m).then(function(){toast('✅ Saved')})}
+function hwSet(id,k){S.hwc.students.forEach(function(x){if(x.id===id)x.status=k});vHWC();hwAuto()}
+function hwAll(){S.hwc.students.forEach(function(x){x.status='D'});vHWC();hwAuto(300)}
+function hwAuto(delay){var r=S.hwc;autosave('hw',function(){var m=r.students.filter(function(x){return x.status}).map(function(x){return {id:x.id,status:x.status}});if(!m.length)return Promise.resolve();return call('hwMark',S.token,r.hw.id,m)},delay)}
+function hwSaveMarks(){hwAuto(0)}
 
 /* ---------- parent: students' parent emails (admin) ---------- */
 function waNum(p){var d=String(p||'').replace(/[^\d+]/g,'');if(!d)return '';if(d.indexOf('+')===0)return d.slice(1);if(d.indexOf('00')===0)return d.slice(2);if(d.indexOf('0')===0)return '49'+d.slice(1);return d}
