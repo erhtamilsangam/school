@@ -235,13 +235,17 @@ function vTDash(){$('app').innerHTML='<div class="spin">Loading your dashboard�
 /* ---------- classes (admin) ---------- */
 function vCls(){$('app').innerHTML='<div class="spin">Loading…</div>';call('listClasses',S.token).then(function(l){S.cls=l;drawCls()})}
 function drawCls(){var h='<div class="card"><h2>Classes</h2><p class="muted">Order sets how classes appear everywhere in the app. Inactive classes are hidden from plans, dashboards and class lists, but their history is kept.</p></div><div class="card"><table><tr><th>Order</th><th>Class</th><th class="hm">Teachers / backup</th><th>Students</th><th>Status</th><th></th></tr>';
- S.cls.forEach(function(c,i){h+='<tr><td>'+esc(c.order)+'</td><td><b>'+esc(c.name)+'</b></td><td class="hm muted">'+esc(c.teachers)+(c.backup?'<br>Backup: '+esc(c.backup):'')+'</td><td>'+c.students+'</td><td><span class="pill '+(c.active?'P':'X')+'">'+(c.active?'Active':'Inactive')+'</span></td><td><button class="btn sec sm" onclick="editCls('+i+')">Edit</button></td></tr>'});
+ S.cls.forEach(function(c,i){h+='<tr><td>'+esc(c.order)+'</td><td><b>'+esc(c.name)+'</b></td><td class="hm muted">'+esc(c.teachers)+(c.backup?'<br>Backup: '+esc(c.backup):'')+'</td><td>'+c.students+'</td><td><span class="pill '+(c.active?'P':'X')+'">'+(c.active?'Active':'Inactive')+'</span></td><td class="nw"><button class="btn sec sm" onclick="editCls('+i+')">Edit</button> <button class="btn sec sm" style="color:var(--no);border-color:var(--no)" title="Delete class" onclick="delCls('+i+')">🗑</button></td></tr>'});
  h+='</table></div><div class="card" id="cf"><h3 id="cft">Add a class</h3><div class="row"><input id="cn" placeholder="Class name, e.g. Arumbugal 1" style="flex:2;min-width:180px"><input id="co" type="number" placeholder="Order" style="width:90px"></div>'+
   '<div class="row" style="margin-top:8px"><input id="ct" placeholder="Teachers (names)" style="flex:1;min-width:160px"><input id="cb" placeholder="Backup (names)" style="flex:1;min-width:160px"></div>'+
   '<label class="muted" style="display:block;margin-top:8px"><input type="checkbox" id="ca" checked> Active</label><div class="row" style="margin-top:8px"><button class="btn" onclick="saveCls()">💾 Save class</button><button class="btn sec" onclick="drawCls()">Clear</button></div>'+
   '<p class="muted">Teacher access to a class comes from <b>People → Classes</b>. The names here are for information only.</p></div>';
  $('app').innerHTML=h;S.cedit=null}
 function editCls(i){var c=S.cls[i];S.cedit=c.name;$('cft').textContent='Edit '+c.name;$('cn').value=c.name;$('cn').disabled=true;$('co').value=c.order;$('ct').value=c.teachers;$('cb').value=c.backup;$('ca').checked=c.active;$('cf').scrollIntoView()}
+function delCls(i){var c=S.cls[i];
+ if(c.students){toast('⚠️ '+c.name+' still has '+c.students+' active student(s). Move them first, or set it Inactive.');return}
+ if(!window.confirm('Delete the class "'+c.name+'"?\n\nThis cannot be undone. It is only allowed if the class has no students and no attendance history.'))return;
+ call('deleteClass',S.token,c.name).then(function(l){S.cls=l;drawCls();toast('🗑 '+c.name+' deleted');load(S.date)})}
 function saveCls(){var n=$('cn').value.trim();if(!n){toast('Enter a class name');return}
  call('saveClass',S.token,{name:n,isNew:!S.cedit,order:$('co').value,teachers:$('ct').value.trim(),backup:$('cb').value.trim(),active:$('ca').checked}).then(function(l){S.cls=l;drawCls();toast('✅ Class saved');load(S.date)})}
 
