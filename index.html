@@ -135,8 +135,9 @@ function saveMarks(){var miss=S.roster.students.filter(function(x){return !x.sta
  call('saveAttendance',S.token,S.date,S.sid,S.roster.students.map(function(x){return {id:x.id,cls:x.cls,status:x.status,note:x.reported||''}})).then(function(r){toast('✅ Saved '+r.saved+' students at '+r.at.slice(11));if(S.rost)delete S.rost[S.sid]})}
 
 /* ---------- my availability (M2) ---------- */
-function vAvail(){var d=S.data,today=new Date().toISOString().slice(0,10),h='<div class="card"><h2>My availability</h2><p class="muted">Please update by Wednesday for the coming Saturday.</p><table>';
- d.dates.filter(function(x){return x>=today}).forEach(function(x){var v=d.myAvailability[x]||'';h+='<tr><td>'+fmt(x)+'</td><td>'+['Available','Not available','Online only'].map(function(k){return '<span class="chip'+(v===k?' on':'')+'" onclick="setAv(\''+x+'\',\''+k+'\')">'+k+'</span>'}).join('')+'</td></tr>'});
+function vAvail(){var d=S.data,today=new Date().toISOString().slice(0,10),h='<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">My availability</h2><label class="muted"><input type="checkbox" '+(S.showPast?'checked':'')+' onchange="S.showPast=this.checked;vAvail()"> Show past Saturdays</label></div><p class="muted">Please update by Wednesday for the coming Saturday.</p><table>';
+ d.dates.filter(function(x){return S.showPast||x>=today}).forEach(function(x){var v=d.myAvailability[x]||'',past=x<today;
+  h+='<tr'+(past?' style="opacity:.6"':'')+'><td class="nw">'+fmt(x)+(past?'<div class="muted">past</div>':'')+'</td><td>'+(past?(v?'<span class="chip on">'+esc(v)+'</span>':'<span class="muted">no answer</span>'):['Available','Not available','Online only'].map(function(k){return '<span class="chip'+(v===k?' on':'')+'" onclick="setAv(\''+x+'\',\''+k+'\')">'+k+'</span>'}).join(''))+'</td></tr>'});
  $('app').innerHTML=h+'</table></div>'}
 function setAv(d,k){S.data.myAvailability[d]=k;vAvail();call('setAvailability',S.token,d,k).then(function(){toast('Saved')})}
 
@@ -176,10 +177,16 @@ function splitS(i){var s=S.edit[i];var parts=s.classes.map(function(c){return {i
 function savePl(){call('savePlan',S.token,S.date,S.edit).then(function(p){S.data.plan=p;toast('✅ Plan saved');load(S.date)})}
 
 /* ---------- availability grid ---------- */
-function vGrid(){$('app').innerHTML='<div class="spin">Loading…</div>';call('availabilityGrid',S.token).then(function(g){var d=S.data,today=new Date().toISOString().slice(0,10),ds=d.dates.filter(function(x){return x>=today}).slice(0,6);
- var h='<div class="card"><h2>Teacher availability</h2><div style="overflow-x:auto"><table><tr><th>Teacher</th>'+ds.map(function(x){return '<th>'+fmt(x).replace(/ \d{4}$/,'')+'</th>'}).join('')+'</tr>';
- d.people.filter(function(p){return String(p.role).toLowerCase()!=='admin'||p.classes}).forEach(function(p){h+='<tr><td>'+esc(p.name)+'<div class="muted">'+esc(p.classes||'')+'</div></td>'+ds.map(function(x){var v=(g[p.email]||{})[x]||'';return '<td>'+(v==='Available'?'<span class="pill P">✓</span>':v==='Not available'?'<span class="pill A">✗</span>':v==='Online only'?'<span class="pill O">online</span>':'<span class="pill X">?</span>')+'</td>'}).join('')+'</tr>'});
- $('app').innerHTML=h+'</table></div></div>'})}
+function vGrid(){$('app').innerHTML='<div class="spin">Loading…</div>';call('availabilityGrid',S.token).then(function(r){S.grid=r.g?r:{g:r,t:{},m:{}};
+ var today=new Date().toISOString().slice(0,10),ds=S.data.dates;if(S.gOff==null){var k=ds.findIndex(function(x){return x>=today});S.gOff=k<0?Math.max(0,ds.length-6):k}drawGrid()})}
+function drawGrid(){var d=S.data,R=S.grid,today=new Date().toISOString().slice(0,10),all=d.dates;S.gOff=Math.max(0,Math.min(S.gOff,Math.max(0,all.length-6)));var ds=all.slice(S.gOff,S.gOff+6);
+ var h='<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Teacher availability</h2><div class="row"><button class="btn sec sm" '+(S.gOff?'':'disabled')+' onclick="S.gOff-=6;drawGrid()">◀ Earlier</button><button class="btn sec sm" onclick="S.gOff=null;vGrid()">Today</button><button class="btn sec sm" '+(S.gOff+6<all.length?'':'disabled')+' onclick="S.gOff+=6;drawGrid()">Later ▶</button></div></div>'+
+  '<p class="muted">✓ available · ✗ not available · online = online only · ? no answer. Past Saturdays also show the class they were planned for and 📋 if they marked attendance.</p><div style="overflow-x:auto"><table><tr><th>Teacher</th>'+ds.map(function(x){return '<th class="nw"'+(x<today?' style="opacity:.6"':'')+'>'+fmt(x).replace(/ \d{4}$/,'')+(x<today?'<br><span style="font-weight:400">past</span>':'')+'</th>'}).join('')+'</tr>';
+ d.people.filter(function(p){return String(p.active).toUpperCase()!=='FALSE'&&(String(p.role).toLowerCase()!=='admin'||p.classes)}).forEach(function(p){
+  h+='<tr><td>'+esc(p.name)+'<div class="muted">'+esc(p.classes||'')+'</div></td>'+ds.map(function(x){var v=(R.g[p.email]||{})[x]||'',t=(R.t[p.email]||{})[x],m=(R.m[p.email]||{})[x];
+   var pill=v==='Available'?'<span class="pill P">✓</span>':v==='Not available'?'<span class="pill A">✗</span>':v==='Online only'?'<span class="pill O">online</span>':'<span class="pill X">?</span>';
+   return '<td'+(x<today?' style="background:#fafbfd"':'')+'>'+pill+(t?'<div class="muted" style="font-size:11px;margin-top:3px">'+esc(t)+'</div>':'')+(m?'<div style="font-size:11px">📋 marked</div>':'')+'</td>'}).join('')+'</tr>'});
+ $('app').innerHTML=h+'</table></div></div>'}
 
 /* ---------- messages (M7) ---------- */
 function vMsg(){$('app').innerHTML='<div class="spin">Preparing messages…</div>';call('dashboard',S.token,S.date).then(function(d){
