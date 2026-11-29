@@ -13,7 +13,9 @@ header{background:var(--b);color:#fff;padding:10px 16px;display:flex;align-items
 header img{width:44px;height:44px;border-radius:50%;background:#fff}
 header .t{font-weight:700;font-size:17px;line-height:1.1}header .s{font-size:12px;color:#c9cff2}
 header .sp{flex:1}header button{background:transparent;color:#fff;border:1px solid #6d77c4;border-radius:8px;padding:6px 10px;cursor:pointer}
-nav{display:flex;gap:6px;padding:10px 16px;overflow-x:auto;background:#fff;border-bottom:1px solid var(--ln)}
+nav{display:flex;flex-wrap:wrap;gap:4px;padding:8px 12px;background:#fff;border-bottom:1px solid var(--ln);position:relative;z-index:20}
+.ng{position:relative}.dd{display:none;position:absolute;top:calc(100% + 4px);left:0;background:#fff;border:1px solid var(--ln);border-radius:12px;box-shadow:0 8px 24px rgba(20,25,60,.15);padding:6px;min-width:210px;z-index:25}.dd.show{display:block}.dd a{display:block;padding:10px 12px;border-radius:8px;color:var(--tx);cursor:pointer;font-size:14px;white-space:nowrap}.dd a:hover{background:var(--bg)}.dd a.on{background:var(--b);color:#fff}
+@media(max-width:600px){nav button{padding:7px 10px;font-size:13px}.ng:last-child .dd,.ng:nth-last-child(2) .dd{left:auto;right:0}}
 nav button{border:0;background:transparent;padding:8px 12px;border-radius:999px;font-size:14px;color:var(--mu);cursor:pointer;white-space:nowrap}
 nav button.on{background:var(--b);color:#fff}
 main{max-width:980px;margin:0 auto;padding:16px}
@@ -104,9 +106,20 @@ function load(date){var key='erhts_boot';
   if(['home','avail','plan','people','kids'].indexOf(S.view)>=0||first&&S.view!=='mark')render();
   if(!d.user.admin)d.mySessions.slice(0,3).forEach(function(s){call('getRoster',S.token,d.date,s.id).then(function(r){S.rost[s.id]=r},function(){})})})}
 function fixView(d){if(d.user.parentOnly&&['kids','pcal'].indexOf(S.view)<0)S.view='kids'}
-function nav(){if(S.data.user.parentOnly){var p=[['kids','My children'],['pcal','School calendar']];$('nav').style.display='flex';$('nav').innerHTML=p.map(function(x){return '<button class="'+(S.view===x[0]?'on':'')+'" onclick="go(\''+x[0]+'\')">'+x[1]+'</button>'}).join('');return}
- var t=[['home','My classes'],['tdash','My dashboard'],['avail','My availability']];if(S.data.user.canLate)t.splice(1,0,['late','⏰ Late arrivals']);if(S.data.user.canLib)t.splice(1,0,['lib','📚 Library']);if(S.data.user.parent)t.push(['kids','My children']);if(S.data.user.admin)t=t.concat([['dash','Dashboard'],['plan','Saturday plan'],['agrid','Availability'],['msg','Messages'],['people','People'],['stud','Students'],['cls','Classes'],['cal','School calendar']]);if(S.data.user.pcadmin)t=t.concat([['pc','PC roster'],['pcm','PC members']]);
- $('nav').style.display='flex';$('nav').innerHTML=t.map(function(x){return '<button class="'+(S.view===x[0]?'on':'')+'" onclick="go(\''+x[0]+'\')">'+x[1]+'</button>'}).join('')}
+function nav(){var u=S.data.user,G;
+ if(u.parentOnly)G=[['👨‍👩‍👧 My children',[['kids','My children']]],['📅 Calendar',[['pcal','School calendar']]]];
+ else{G=[['🏠 Home',[['home','My classes']]],
+  ['👤 Me',[['tdash','My dashboard'],['avail','My availability']].concat(u.parent?[['kids','My children']]:[])],
+  ['✅ Attendance',(u.canLate?[['late','⏰ Late arrivals']]:[]).concat(u.admin?[['dash','📊 Dashboard'],['plan','🗓 Saturday plan'],['agrid','🙋 Teacher availability']]:[])],
+  ['📚 Library',u.canLib?[['lib','Library']]:[]],
+  ['🤝 Parent council',u.pcadmin?[['pc','PC roster'],['pcm','PC members']]:[]],
+  ['⚙️ Admin',u.admin?[['people','👥 People'],['stud','🎒 Students'],['cls','🏫 Classes'],['cal','📅 School calendar'],['msg','💬 Messages']]:[]]]}
+ G=G.filter(function(g){return g[1].length});var lab={};G.forEach(function(g){g[1].forEach(function(x){lab[x[0]]=x[1]})});
+ $('nav').style.display='flex';$('nav').innerHTML=G.map(function(g,i){var on=g[1].some(function(x){return x[0]===S.view});
+  if(g[1].length===1)return '<button class="'+(on?'on':'')+'" onclick="go(\''+g[1][0][0]+'\')">'+g[0]+'</button>';
+  return '<span class="ng"><button class="'+(on?'on':'')+'" onclick="event.stopPropagation();navOpen('+i+')">'+g[0]+(on?' · <b>'+lab[S.view].replace(/^[^A-Za-z]+/,'')+'</b>':'')+' ▾</button><div class="dd" id="dd'+i+'">'+g[1].map(function(x){return '<a class="'+(x[0]===S.view?'on':'')+'" onclick="go(\''+x[0]+'\')">'+x[1]+'</a>'}).join('')+'</div></span>'}).join('')}
+function navOpen(i){var d=$('dd'+i),was=d.classList.contains('show');document.querySelectorAll('nav .dd').forEach(function(x){x.classList.remove('show')});if(!was)d.classList.add('show')}
+document.addEventListener('click',function(){document.querySelectorAll('nav .dd.show').forEach(function(x){x.classList.remove('show')})});
 function go(v){S.view=v;nav();render()}
 function syear(d){var y=+d.slice(0,4),m=+d.slice(5,7),s=m>=9?y:y-1;return s+'-'+String(s+1).slice(2)}
 function noteOf(d){return (S.data.notes||{})[d]||''}
