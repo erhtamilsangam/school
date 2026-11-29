@@ -113,11 +113,12 @@ var AS={};
 function asSet(st,msg){S.asSt=st;S.asMsg=msg;var el=$('asb');if(!el)return;el.className='asb'+(st==='ing'?' ing':st==='err'?' err':'');el.innerHTML=msg;el.onclick=st==='err'?function(){Object.keys(AS).forEach(function(k){if(AS[k].failed)asRun(k)})}:null}
 function asBar(){var st=S.asSt||'ok';return '<div id="asb" class="asb'+(st==='ing'?' ing':st==='err'?' err':'')+'">'+(S.asMsg||'✅ Changes save automatically')+'</div>'}
 function autosave(key,fn,delay){var a=AS[key]=AS[key]||{};a.fn=fn;a.failed=false;clearTimeout(a.t);asSet('ing','✏️ Saving changes…');a.t=setTimeout(function(){asRun(key)},delay==null?900:delay)}
-function asRun(key){var a=AS[key];if(!a)return Promise.resolve();clearTimeout(a.t);a.t=null;var fn=a.fn;a.fn=null;if(!fn)return a.p||Promise.resolve();
- asSet('ing','⏳ Saving…');CALLQ=true;
- a.p=fn().then(function(){a.failed=false;if(!AS[key].fn){var d=new Date();asSet('ok','✅ All changes saved · '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2))}},function(e){a.failed=true;a.fn=a.fn||fn;asSet('err',String(e&&e.message)==='conflict'?'⚠️ Not saved – someone else changed this class (see message)':'⚠️ Not saved – tap here to retry')});
+function asRun(key){var a=AS[key];if(!a)return Promise.resolve();clearTimeout(a.t);a.t=null;if(a.busy)return a.p;var fn=a.fn;a.fn=null;if(!fn)return a.p||Promise.resolve();
+ a.busy=true;asSet('ing','⏳ Saving…');CALLQ=true;
+ a.p=fn().then(function(){a.busy=false;a.failed=false;if(a.fn){if(!a.t)return asRun(key);return}var d=new Date();asSet('ok','✅ All changes saved · '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2))},
+  function(e){a.busy=false;a.failed=true;a.fn=a.fn||fn;asSet('err',String(e&&e.message)==='conflict'?'⚠️ Not saved – someone else changed this class (see message)':'⚠️ Not saved – tap here to retry')});
  return a.p}
-function asPending(){return Object.keys(AS).some(function(k){return AS[k].t||AS[k].failed})}
+function asPending(){return Object.keys(AS).some(function(k){var a=AS[k];return a.t||a.failed||a.busy||a.fn})}
 function flushAS(){Object.keys(AS).forEach(function(k){if(AS[k].t)asRun(k)})}
 window.addEventListener('beforeunload',function(e){if(asPending()){flushAS();e.preventDefault();e.returnValue=''}});
 
