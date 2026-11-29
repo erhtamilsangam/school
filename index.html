@@ -395,6 +395,12 @@ function planAuto(){var date=S.date,ed=S.edit;S.planSaved=true;autosave('plan',f
 function savePl(){planAuto()}
 function quietBoot(){clearTimeout(S.qbT);S.qbT=setTimeout(function(){CALLQ=true;call('bootstrap',S.token,S.date).then(function(d){var ed=S.edit;S.data=d;try{localStorage.setItem('erhts_boot',JSON.stringify(d))}catch(e){}S.edit=ed})},1500)}
 
+/* home auto-refresh: every 60 s while Home is open and visible */
+function homeRefresh(){if(!S.token||S.view!=='home'||document.visibilityState!=='visible'||S.hrBusy)return;S.hrBusy=true;CALLQ=true;
+ call('bootstrap',S.token,S.date).then(function(d){S.hrBusy=false;var ed=S.edit;S.data=d;S.edit=ed;try{localStorage.setItem('erhts_boot',JSON.stringify(d))}catch(e){}if(S.view==='home')render()},function(){S.hrBusy=false})}
+setInterval(homeRefresh,60000);
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')homeRefresh()});
+
 /* ---------- availability grid ---------- */
 function vGrid(){$('app').innerHTML='<div class="spin">Loading…</div>';call('availabilityGrid',S.token).then(function(r){S.grid=r.g?r:{g:r,t:{},m:{}};
  var today=new Date().toISOString().slice(0,10),ds=S.data.dates;if(S.gOff==null){var k=ds.findIndex(function(x){return x>=today});S.gOff=k<0?Math.max(0,ds.length-6):k}drawGrid()})}
