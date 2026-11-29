@@ -104,7 +104,7 @@ function load(date){var key='erhts_boot';
 function nav(){var t=[['home','My classes'],['tdash','My dashboard'],['avail','My availability']];if(S.data.user.admin)t=t.concat([['dash','Dashboard'],['plan','Saturday plan'],['agrid','Availability'],['msg','Messages'],['people','People'],['stud','Students'],['cls','Classes'],['cal','School calendar']]);
  $('nav').style.display='flex';$('nav').innerHTML=t.map(function(x){return '<button class="'+(S.view===x[0]?'on':'')+'" onclick="go(\''+x[0]+'\')">'+x[1]+'</button>'}).join('')}
 function go(v){S.view=v;nav();render()}
-function syear(d){var y=+d.slice(0,4),m=+d.slice(5,7),s=m>=8?y:y-1;return s+'-'+String(s+1).slice(2)}
+function syear(d){var y=+d.slice(0,4),m=+d.slice(5,7),s=m>=9?y:y-1;return s+'-'+String(s+1).slice(2)}
 function noteOf(d){return (S.data.notes||{})[d]||''}
 function dateSel(){var g={};S.data.dates.forEach(function(d){(g[syear(d)]=g[syear(d)]||[]).push(d)});
  return '<select onchange="load(this.value)">'+Object.keys(g).sort().map(function(y){return '<optgroup label="School year '+y+'">'+g[y].map(function(d){return '<option value="'+d+'"'+(d===S.date?' selected':'')+'>'+fmt(d)+(noteOf(d)?' – '+esc(noteOf(d)):'')+'</option>'}).join('')+'</optgroup>'}).join('')+'</select>'}
