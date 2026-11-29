@@ -275,7 +275,12 @@ function drawCal(){var ys=[];S.cal.forEach(function(r){if(ys.indexOf(r.year)<0)y
  $('app').innerHTML=h}
 function calSaved(l){S.cal=l;drawCal();load(S.date)}
 function calNote(d,n){call('saveCalendarDates',S.token,[{date:d,note:n}]).then(function(l){S.cal=l;toast('Note saved');load(S.date)})}
-function calDel(d){if(!window.confirm('Remove '+fmt(d)+' from the school calendar?'))return;call('deleteCalendarDate',S.token,d).then(function(l){calSaved(l);toast('Date removed')})}
+function calDel(d){if(!window.confirm('Remove '+fmt(d)+' from the school calendar?'))return;
+ call('deleteCalendarDate',S.token,d,false).then(function(r){
+  if(r&&r.needConfirm){var t=Object.keys(r.counts).map(function(k){return '• '+r.counts[k]+' '+k}).join('\n');
+   if(!window.confirm(fmt(d)+' already has:\n'+t+'\n\nRemove the date AND these entries? This cannot be undone.'))return;
+   return call('deleteCalendarDate',S.token,d,true).then(function(l){calSaved(l);toast('Date and linked entries removed')})}
+  calSaved(r);toast('Date removed')})}
 function calAdd1(){var d=$('cd1').value;if(!d){toast('Pick a date');return}if(new Date(d+'T12:00:00').getDay()!==6&&!window.confirm(fmt(d)+' is not a Saturday. Add it anyway?'))return;
  call('saveCalendarDates',S.token,[{date:d,note:$('cn1').value.trim()}]).then(function(l){S.calY=syear(d);calSaved(l);toast('Date added')})}
 function calGen(){var a=$('cy1').value,b=$('cy2').value;if(!a||!b||a>b){toast('Pick a valid From and To date');return}
