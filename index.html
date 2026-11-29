@@ -65,6 +65,23 @@ textarea{font-family:inherit}.nw{white-space:nowrap}.lp{padding:2px 6px;margin-r
  .seg{gap:3px}.seg button{min-width:38px;min-height:38px;padding:6px 4px;font-size:13px}
  .stu{gap:8px}.stu .nm{font-size:14px}
  header .t{font-size:15px}header #who{display:none}
+ header{padding:6px 12px;gap:8px}header img{width:34px;height:34px}header .s{font-size:11px}
+}
+#bnav,#bsheet{display:none}
+@media (max-width:700px){
+ nav#nav{display:none!important}
+ body.app{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
+ #bnav.show{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:40;background:#fff;border-top:1px solid var(--ln);box-shadow:0 -4px 14px rgba(20,25,60,.08);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+ #bnav button{flex:1;background:none;border:0;padding:6px 2px;border-radius:12px;color:var(--mu);font-size:11px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;min-height:52px}
+ #bnav button .i{font-size:21px;line-height:1}#bnav button.on{color:var(--b);background:var(--onb);font-weight:700}
+ #bsheet.show{display:block;position:fixed;inset:0;z-index:45;background:rgba(20,25,60,.35)}
+ #bsheet .sh{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:18px 18px 0 0;padding:10px 12px calc(16px + env(safe-area-inset-bottom));max-height:75vh;overflow:auto;animation:su .18s ease-out}
+ @keyframes su{from{transform:translateY(40px);opacity:.5}}
+ #bsheet .gr{font-size:12px;color:var(--mu);font-weight:700;text-transform:uppercase;letter-spacing:.04em;margin:12px 6px 4px}
+ #bsheet a{display:block;padding:14px 12px;border-radius:12px;font-size:16px;color:var(--tx);cursor:pointer}#bsheet a.on{background:var(--b);color:#fff}#bsheet a:active{background:var(--bg)}
+ #bsheet .hd{width:40px;height:4px;border-radius:2px;background:var(--ln);margin:2px auto 6px}
+ #busy{bottom:calc(84px + env(safe-area-inset-bottom))}.toast{bottom:calc(80px + env(safe-area-inset-bottom))!important}#errbar{bottom:calc(78px + env(safe-area-inset-bottom))}
+
  .kpi .v{font-size:22px}
  .lp{padding:1px 4px;font-size:10px;margin-right:1px}
 }
@@ -73,7 +90,7 @@ textarea{font-family:inherit}.nw{white-space:nowrap}.lp{padding:2px 6px;margin-r
 <header id="hdr" style="display:none"><img src="https://storage.tally.so/0316e25b-1e73-445a-865c-eeebde5b93a2/ERHTS_Logo.png" alt="ERH Tamil School"><div><div class="t">ERH Tamil School</div><div class="s">School app · 2026-27</div></div><div class="sp"></div><span id="who" class="s"></span><button onclick="doLogout()">Logout</button></header>
 <nav id="nav" style="display:none"></nav>
 <main id="app"><div class="spin">Loading…</div></main>
-<div class="toast" id="toast"></div><div id="topbar"></div><div id="busy"></div><div id="errbar"></div>
+<div class="toast" id="toast"></div><div id="bnav"></div><div id="bsheet" onclick="if(event.target===this)bsClose()"></div><div id="topbar"></div><div id="busy"></div><div id="errbar"></div>
 <script>
 var LOGO="https://storage.tally.so/0316e25b-1e73-445a-865c-eeebde5b93a2/ERHTS_Logo.png", S={token:localStorage.getItem('erhts_tok')||'', data:null, view:'home', date:null, roster:null, sid:null};
 var STATUS={P:'Present',L:'Late',A:'Absent',AI:'Absent (informed)',O:'Online'};
@@ -125,7 +142,7 @@ window.addEventListener('beforeunload',function(e){if(asPending()){flushAS();e.p
 function nameOf(e){var p=(S.data.people||[]).filter(function(x){return x.email===e})[0];return p?p.name:e}
 
 /* ---------- login ---------- */
-function showLogin(){ $('hdr').style.display='none';$('nav').style.display='none';
+function showLogin(){ $('hdr').style.display='none';$('nav').style.display='none';var bn=$('bnav');if(bn){bn.classList.remove('show');bn.innerHTML=''}document.body.classList.remove('app');bsClose();
  $('app').innerHTML='<div class="login card"><img src="'+LOGO+'"><h2 style="margin-top:14px">ERH Tamil School</h2><p class="muted">Please sign in with the Google (Gmail) account you gave the school.</p>'+
  '<div id="gbtn" style="display:flex;justify-content:center;margin:16px 0 8px;min-height:44px"></div><p id="lgm" class="muted"></p>'+
  '<p class="muted" style="font-size:12px;margin-top:14px">Wrong account? Tap the button again and choose another Google account. If yours is not registered, please contact the school.</p><p class="muted" style="font-size:11px;margin-top:10px"><a href="privacy.html" style="color:inherit">Privacy</a></p></div>';initG();}
@@ -154,9 +171,21 @@ function nav(){var u=S.data.user,G;
   ['🤝 Parent council',u.pcadmin?[['pc','PC roster'],['pcm','PC members']]:[]],
   ['⚙️ Admin',u.admin?[['people','👥 People'],['stud','🎒 Students'],['cls','🏫 Classes'],['cal','📅 School calendar'],['msg','💬 Messages']]:[]]]}
  G=G.filter(function(g){return g[1].length});var lab={};G.forEach(function(g){g[1].forEach(function(x){lab[x[0]]=x[1]})});
+ S.G=G;bnav(G);
  $('nav').style.display='flex';$('nav').innerHTML=G.map(function(g,i){var on=g[1].some(function(x){return x[0]===S.view});
   if(g[1].length===1)return '<button class="'+(on?'on':'')+'" onclick="go(\''+g[1][0][0]+'\')">'+g[0]+'</button>';
   return '<span class="ng"><button class="'+(on?'on':'')+'" onclick="event.stopPropagation();navOpen('+i+')">'+g[0]+(on?' · <b>'+lab[S.view].replace(/^[^A-Za-z]+/,'')+'</b>':'')+' ▾</button><div class="dd" id="dd'+i+'">'+g[1].map(function(x){return '<a class="'+(x[0]===S.view?'on':'')+'" onclick="go(\''+x[0]+'\')">'+x[1]+'</a>'}).join('')+'</div></span>'}).join('')}
+function bnav(G){var b=$('bnav');if(!b)return;document.body.classList.add('app');b.classList.add('show');
+ var ic=function(g){var m=g[0].match(/^(\S+)\s+(.*)$/);return m?[m[1],m[2]]:['•',g[0]]};
+ var pri=['🏠 Home','✅ Attendance','📚 Library','👤 Me'],L=G.slice().sort(function(a,b){var x=pri.indexOf(a[0]),y=pri.indexOf(b[0]);return (x<0?9:x)-(y<0?9:y)});
+ var main=L.length<=5?L:L.slice(0,4),more=L.length<=5?[]:L.slice(4);S.bG=main;S.bMore=more;
+ var short={'Parent council':'Council','My children':'Children','Calendar':'Calendar'};
+ b.innerHTML=main.map(function(g,i){var on=g[1].some(function(x){return x[0]===S.view}),t=ic(g);return '<button class="'+(on?'on':'')+'" onclick="bTap('+i+')"><span class="i">'+t[0]+'</span>'+esc(short[t[1]]||t[1])+'</button>'}).join('')+
+  (more.length?'<button class="'+(more.some(function(g){return g[1].some(function(x){return x[0]===S.view})})?'on':'')+'" onclick="bMoreOpen()"><span class="i">☰</span>More</button>':'')}
+function bTap(i){var g=S.bG[i];if(g[1].length===1){bsClose();go(g[1][0][0]);return}bsOpen([g])}
+function bMoreOpen(){bsOpen(S.bMore)}
+function bsOpen(gs){var s=$('bsheet');s.innerHTML='<div class="sh"><div class="hd"></div>'+gs.map(function(g){return (gs.length>1||g[1].length>1?'<div class="gr">'+esc(g[0])+'</div>':'')+g[1].map(function(x){return '<a class="'+(x[0]===S.view?'on':'')+'" onclick="bsClose();go(\''+x[0]+'\')">'+x[1]+'</a>'}).join('')}).join('')+'</div>';s.classList.add('show')}
+function bsClose(){var s=$('bsheet');if(s){s.classList.remove('show');s.innerHTML=''}}
 function navOpen(i){var d=$('dd'+i),was=d.classList.contains('show');document.querySelectorAll('nav .dd').forEach(function(x){x.classList.remove('show')});if(!was)d.classList.add('show')}
 document.addEventListener('click',function(){document.querySelectorAll('nav .dd.show').forEach(function(x){x.classList.remove('show')})});
 function go(v){flushAS();S.asSt='';S.asMsg='';S.view=v;nav();render()}
