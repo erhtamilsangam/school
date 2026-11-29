@@ -180,7 +180,7 @@ function nav(){var u=S.data.user,G;
 function bnav(G){var b=$('bnav');if(!b)return;document.body.classList.add('app');b.classList.add('show');
  var ic=function(g){var m=g[0].match(/^(\S+)\s+(.*)$/);return m?[m[1],m[2]]:['•',g[0]]};
  var pri=['🏠 Home','⏰ Late','📊 Reports','📚 Library','👤 Me'],L=G.slice().sort(function(a,b){var x=pri.indexOf(a[0]),y=pri.indexOf(b[0]);return (x<0?9:x)-(y<0?9:y)});
- var main=L.length<=5?L:L.slice(0,4),more=L.length<=5?[]:L.slice(4);S.bG=main;S.bMore=more;
+ var main=L.length<=5?L:L.slice(0,4),more=L.length<=5?[]:L.slice(4);more.sort(function(a,b){return (a[0]==='👤 Me')-(b[0]==='👤 Me')});S.bG=main;S.bMore=more;
  var short={'Parent council':'Council','My children':'Children','Calendar':'Calendar'};
  b.innerHTML=main.map(function(g,i){var on=g[1].some(function(x){return x[0]===S.view}),t=ic(g);return '<button class="'+(on?'on':'')+'" onclick="bTap('+i+')"><span class="i">'+t[0]+'</span>'+esc(short[t[1]]||t[1])+'</button>'}).join('')+
   (more.length?'<button class="'+(more.some(function(g){return g[1].some(function(x){return x[0]===S.view})})?'on':'')+'" onclick="bMoreOpen()"><span class="i">☰</span>More</button>':'')}
