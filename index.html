@@ -198,13 +198,19 @@ function dateSel(){var g={};S.data.dates.forEach(function(d){(g[syear(d)]=g[syea
 function render(){({home:vHome,avail:vAvail,mark:vMark,dash:vDash,plan:vPlan,agrid:vGrid,msg:vMsg,people:vPeople,stud:vStud,tdash:vTDash,cls:vCls,cal:vCal,pc:vPC,pcm:vPCM,hw:vHW,hwc:vHWC,kids:vKids,pcal:vPCal,late:vLate,lib:vLib})[S.view]()}
 
 /* ---------- teacher home ---------- */
+function statLine(s){var t=s.stats;if(!t)return '';var ch=function(txt,bg,fg){return '<span style="display:inline-block;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:600;background:'+bg+';color:'+fg+';margin:6px 6px 0 0">'+txt+'</span>'};
+ var h='<div>'+ch('👥 '+t.total+' students','#EEF0F8','#2B3990');
+ h+=t.reported?ch('🙋 '+t.reported+' absence'+(t.reported>1?'s':'')+' reported by parents','#FDF1EF','#A8281B'):ch('🙋 No absences reported','#E8F6EE','#1E7F4F');
+ if(t.marked)h+=ch('✅ Marked '+t.marked+'/'+t.total+': '+t.present+' present · '+t.absent+' absent','#E8F6EE','#1E7F4F');else h+=ch('⏳ Not marked yet','#FFF6DD','#8A6100');
+ if(t.late)h+=ch('⏰ '+t.late+' late','#FDEBD0','#A04000');
+ return h+'</div>'}
 function vHome(){var d=S.data, my=d.mySessions;
  var h='<div class="card"><div class="row" style="justify-content:space-between"><div><h2 style="margin:0">Vanakkam '+esc(d.user.name)+' 🙏</h2><div class="muted">'+(d.user.admin?'Admin view: all classes':'Your classes for the selected Saturday')+'</div>'+(noteOf(S.date)?'<div class="pill L" style="margin-top:6px">📅 '+esc(noteOf(S.date))+'</div>':'')+'</div>'+dateSel()+'</div></div>';
  h+=pcCard();
  if(!my.length)h+='<div class="card muted">No class assigned to you on '+fmt(S.date)+'.</div>';
  my.forEach(function(s){var comb=s.classes.length>1;h+='<div class="card sess today"><div class="muted">'+fmt(S.date)+(s.room?' · '+esc(s.room):'')+'</div><h3 style="margin:4px 0">'+s.classes.join(' + ')+' '+(comb?'<span class="pill comb">Combined</span>':'')+(s.mode==='Online'?' <span class="pill O">Online</span>':'')+'</h3>'+
   '<div class="muted">Teacher: '+(s.teachers.length?s.teachers.map(nameOf).join(', '):'<b style="color:#c0392b">not assigned</b>')+'</div>'+
-  '<div class="row" style="margin-top:10px"><button class="btn" onclick="openMark(\''+s.id+'\')">📋 Mark attendance</button><button class="btn sec" onclick="openHW(\''+s.classes.join('|')+'\')">📝 Give homework</button><button class="btn sec" onclick="quickHWC(\''+s.classes.join('|')+'\')">✅ Check homework</button></div></div>'});
+  statLine(s)+'<div class="row" style="margin-top:10px"><button class="btn" onclick="openMark(\''+s.id+'\')">📋 Mark attendance</button><button class="btn sec" onclick="openHW(\''+s.classes.join('|')+'\')">📝 Give homework</button><button class="btn sec" onclick="quickHWC(\''+s.classes.join('|')+'\')">✅ Check homework</button></div></div>'});
  $('app').innerHTML=h}
 
 /* ---------- mark attendance ---------- */
@@ -227,7 +233,7 @@ function markLateT(id){var x=S.roster.students.filter(function(s){return s.id===
 function setSt(id,k){S.roster.students.forEach(function(x){if(x.id===id)x.status=k});vMark();attAuto()}
 function allPresent(){S.roster.students.forEach(function(x){if(x.status!=='AI')x.status='P'});vMark();attAuto(300)}
 function attSaver(force){var r=S.roster,sid=S.sid,date=S.date;return function(){var m=r.students.filter(function(x){return x.status}).map(function(x){return {id:x.id,cls:x.cls,status:x.status,note:x.reported||''}});if(!m.length)return Promise.resolve();
- return call('saveAttendance',S.token,date,sid,m,r.ver||{},!!force).then(function(res){if(res.conflict){if(S.roster===r)showConflict(res);throw new Error('conflict')}r.ver=res.ver;if(S.rost)delete S.rost[sid]})}}
+ return call('saveAttendance',S.token,date,sid,m,r.ver||{},!!force).then(function(res){if(res.conflict){if(S.roster===r)showConflict(res);throw new Error('conflict')}r.ver=res.ver;if(S.rost)delete S.rost[sid];quietBoot()})}}
 function attAuto(delay){autosave('att',attSaver(false),delay)}
 function saveMarks(force){closeModal();autosave('att',attSaver(!!force),0)}
 var SL={P:'Present',L:'Late',A:'Absent',AI:'Absent (informed)',O:'Online'};
