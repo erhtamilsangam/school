@@ -134,7 +134,7 @@ function vHome(){var d=S.data, my=d.mySessions;
  if(!my.length)h+='<div class="card muted">No class assigned to you on '+fmt(S.date)+'.</div>';
  my.forEach(function(s){var comb=s.classes.length>1;h+='<div class="card sess today"><div class="muted">'+fmt(S.date)+(s.room?' · '+esc(s.room):'')+'</div><h3 style="margin:4px 0">'+s.classes.join(' + ')+' '+(comb?'<span class="pill comb">Combined</span>':'')+(s.mode==='Online'?' <span class="pill O">Online</span>':'')+'</h3>'+
   '<div class="muted">Teacher: '+(s.teachers.length?s.teachers.map(nameOf).join(', '):'<b style="color:#c0392b">not assigned</b>')+'</div>'+
-  '<div class="row" style="margin-top:10px"><button class="btn" onclick="openMark(\''+s.id+'\')">📋 Mark attendance</button><button class="btn sec" onclick="openHW(\''+s.classes.join('|')+'\')">📝 Homework</button></div></div>'});
+  '<div class="row" style="margin-top:10px"><button class="btn" onclick="openMark(\''+s.id+'\')">📋 Mark attendance</button><button class="btn sec" onclick="openHW(\''+s.classes.join('|')+'\')">📝 Give homework</button><button class="btn sec" onclick="quickHWC(\''+s.classes.join('|')+'\')">✅ Check homework</button></div></div>'});
  $('app').innerHTML=h}
 
 /* ---------- mark attendance ---------- */
@@ -455,6 +455,10 @@ function savePCM(){var n=$('mn').value.trim();if(!n){toast('Name is required');r
 
 /* ---------- homework (teachers) ---------- */
 var HWL={D:'Done',P:'Partly',N:'Not done'};
+function quickHWC(cls){var l=cls.split('|');if(l.length>1){openHW(cls);toast('Combined class: choose the class, then ✅ Check homework');return}
+ S.hwClasses=l;S.hwCls=l[0];$('app').innerHTML='<div class="spin">Loading homework…</div>';call('hwList',S.token,S.hwCls).then(function(r){S.hwl=r;
+  if(!r.list.length){S.view='hw';nav();drawHW();toast('No homework given yet – give homework first');return}
+  var x=r.list.slice().sort(function(a,b){return a.date<b.date?1:-1})[0];openHWC(x.id)})}
 function openHW(cls){S.hwClasses=cls.split('|');S.hwCls=S.hwClasses[0];S.view='hw';nav();vHW()}
 function nextDue(up){return up&&up.length?up[0]:''}
 function vHW(){if(!S.hwCls){go('home');return}$('app').innerHTML='<div class="spin">Loading homework…</div>';call('hwList',S.token,S.hwCls).then(function(r){S.hwl=r;drawHW()})}
@@ -470,7 +474,7 @@ function saveHW(){var t=$('hwt').value.trim();if(!t){toast('Please enter the hom
 function delHW(id){if(!window.confirm('Delete this homework and its check marks?'))return;call('hwDelete',S.token,id).then(function(r){S.hwl=r;drawHW();toast('Deleted')})}
 function openHWC(id){S.view='hwc';nav();$('app').innerHTML='<div class="spin">Loading…</div>';call('hwGet',S.token,id).then(function(r){S.hwc=r;vHWC()})}
 function vHWC(){var r=S.hwc;if(!r){go('home');return}var c=function(k){return r.students.filter(function(x){return x.status===k}).length};
- var h='<div class="card"><button class="btn sec sm" onclick="S.view=\'hw\';nav();vHW()">← Back</button><h2 style="margin:10px 0 2px">✅ Check: '+esc(r.hw.title)+'</h2><div class="muted">'+esc(r.hw.cls)+' · due '+(r.hw.due?fmt(r.hw.due):'–')+'</div><div class="row" style="margin-top:10px"><button class="btn gold" onclick="hwAll()">✅ Mark all done</button><span class="muted">then tap only the exceptions</span></div></div><div class="card">';
+ var h='<div class="card"><button class="btn sec sm" onclick="S.view=\'hw\';nav();vHW()">← Back</button><h2 style="margin:10px 0 2px">✅ Check: '+esc(r.hw.title)+'</h2>'+(S.hwl&&S.hwl.list&&S.hwl.list.length>1?'<div style="margin:6px 0"><select onchange="openHWC(this.value)">'+S.hwl.list.map(function(x){return '<option value="'+x.id+'"'+(x.id===r.hw.id?' selected':'')+'>'+esc(x.title)+' · '+fmt(x.date)+'</option>'}).join('')+'</select></div>':'')+'<div class="muted">'+esc(r.hw.cls)+' · due '+(r.hw.due?fmt(r.hw.due):'–')+'</div><div class="row" style="margin-top:10px"><button class="btn gold" onclick="hwAll()">✅ Mark all done</button><span class="muted">then tap only the exceptions</span></div></div><div class="card">';
  r.students.forEach(function(x){h+='<div class="stu"><div class="nm">'+esc(x.name)+'</div><div class="seg">'+[['D','✓','P'],['P','½','L'],['N','✗','A']].map(function(k){return '<button title="'+HWL[k[0]]+'" class="'+k[2]+(x.status===k[0]?' sel':'')+'" onclick="hwSet(\''+x.id+'\',\''+k[0]+'\')">'+k[1]+'</button>'}).join('')+'</div></div>'});
  h+='<p class="muted" style="margin-top:12px">Done '+c('D')+' · Partly '+c('P')+' · Not done '+c('N')+' · Not checked '+r.students.filter(function(x){return !x.status}).length+'</p><button class="btn" style="width:100%" onclick="hwSaveMarks()">💾 Save</button></div>';
  $('app').innerHTML=h}
