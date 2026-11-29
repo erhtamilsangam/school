@@ -1,9 +1,15 @@
 <!DOCTYPE html>
 <html><head><meta charset="utf-8">
+<meta property="og:title" content="ERH Tamil School App">
+<meta property="og:description" content="Attendance, homework, library and messages for ERH Tamil School – ERH Tamil Sangam e.V.">
+<meta property="og:image" content="https://erhtamilsangam.github.io/school/logo.png">
+<meta property="og:url" content="https://erhtamilsangam.github.io/school/">
+<meta property="og:type" content="website">
+<meta name="description" content="Attendance, homework, library and messages for ERH Tamil School – ERH Tamil Sangam e.V.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ERH Tamil School App</title>
-<link rel="icon" href="https://storage.tally.so/0316e25b-1e73-445a-865c-eeebde5b93a2/ERHTS_Logo.png">
-<link rel="apple-touch-icon" href="https://storage.tally.so/0316e25b-1e73-445a-865c-eeebde5b93a2/ERHTS_Logo.png">
+<link rel="icon" href="logo.png">
+<link rel="apple-touch-icon" href="logo.png">
 <meta name="theme-color" content="#2b3990">
 <script src="https://accounts.google.com/gsi/client" async></script>
 <style>
@@ -87,12 +93,12 @@ textarea{font-family:inherit}.nw{white-space:nowrap}.lp{padding:2px 6px;margin-r
 }
 </style></head>
 <body>
-<header id="hdr" style="display:none"><img src="https://storage.tally.so/0316e25b-1e73-445a-865c-eeebde5b93a2/ERHTS_Logo.png" alt="ERH Tamil School"><div><div class="t">ERH Tamil School</div><div class="s">School app · 2026-27</div></div><div class="sp"></div><span id="who" class="s"></span><button onclick="doLogout()">Logout</button></header>
+<header id="hdr" style="display:none"><img src="logo.png" alt="ERH Tamil School"><div><div class="t">ERH Tamil School</div><div class="s">School app · 2026-27</div></div><div class="sp"></div><span id="who" class="s"></span><button onclick="doLogout()">Logout</button></header>
 <nav id="nav" style="display:none"></nav>
 <main id="app"><div class="spin">Loading…</div></main>
 <div class="toast" id="toast"></div><div id="bnav"></div><div id="bsheet" onclick="if(event.target===this)bsClose()"></div><div id="topbar"></div><div id="busy"></div><div id="errbar"></div>
 <script>
-var LOGO="https://storage.tally.so/0316e25b-1e73-445a-865c-eeebde5b93a2/ERHTS_Logo.png", S={token:localStorage.getItem('erhts_tok')||'', data:null, view:'home', date:null, roster:null, sid:null};
+var LOGO="logo.png", S={token:localStorage.getItem('erhts_tok')||'', data:null, view:'home', date:null, roster:null, sid:null};
 var STATUS={P:'Present',L:'Late',A:'Absent',AI:'Absent (informed)',O:'Online'};
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
@@ -105,7 +111,7 @@ var API='https://script.google.com/macros/s/AKfycbxrtkWhOQTYI-thGRNXwqI5iRluEbP8
 function call0(fn){var args=[].slice.call(arguments,1);return fetch(API,{method:'POST',body:JSON.stringify({fn:fn,args:args})})
  .then(function(r){return r.json()},function(){toast('⚠️ No internet connection');throw new Error('offline')})
  .then(function(r){if(r.ok)return r.data;var m=r.error||'Error';if(m.indexOf('LOGIN')>=0){S.token='';S.data=null;localStorage.removeItem('erhts_tok');localStorage.removeItem('erhts_boot');showLogin();}else{toast('⚠️ '+m);}throw new Error(m)})}
-var WR=['saveAttendance','reportAbsence','setAvailability','savePlan','savePerson','saveClass','deleteClass','setStudentActive','setStudentClass','saveStudentParents','saveCalendarDates','deleteCalendarDate','savePCMember','saveDuty','saveRosterDay','hwSave','hwDelete','hwMark','lateMark','lateUndo','libIssue','libReturn','libAddBooks','libSetStatus'];
+var WR=['saveAttendance','reportAbsence','cancelAbsence','setAvailability','savePlan','savePerson','saveClass','deleteClass','setStudentActive','setStudentClass','saveStudentParents','saveCalendarDates','deleteCalendarDate','savePCMember','saveDuty','saveRosterDay','hwSave','hwDelete','hwMark','lateMark','lateUndo','libIssue','libReturn','libAddBooks','libSetStatus'];
 var BZ={n:0,w:0,fl:{},slow:null},CALLQ=false,LASTBTN=null;
 document.addEventListener('click',function(e){var b=e.target&&e.target.closest?e.target.closest('button'):null;LASTBTN=b?{el:b,t:Date.now()}:null},true);
 function busyShow(){var tb=$('topbar'),bz=$('busy');if(!tb)return;tb.style.display=BZ.n?'block':'none';
@@ -599,9 +605,10 @@ function drawKids(){var r=S.pv,h='<div class="card"><h2 style="margin:0">Vanakka
   // books
   h+='<h3 style="margin-top:14px">📚 Library books</h3>'+(k.books.length?k.books.map(function(b){return '<div style="padding:4px 0"><span class="chip on" style="cursor:default">'+esc(b.id||b)+'</span> <span class="muted" style="font-size:12px">'+esc(String(b.title||'').replace('ERHTS Tamil School - level - ',''))+(b.since?' · since '+fmt(b.since):'')+'</span></div>'}).join(''):'<p class="muted">No book borrowed at the moment.</p>');
   // absence
-  h+='<h3 style="margin-top:14px">🙋 Report an absence</h3>'+(k.reported.length?'<div class="muted">Already reported: '+k.reported.map(function(a){return fmt(a.date)+(a.reason?' ('+esc(a.reason)+')':'')}).join(', ')+'</div>':'')+
+  h+='<h3 style="margin-top:14px">🙋 Report an absence</h3>'+(k.reported.length?'<div class="muted" style="margin-bottom:4px">Already reported:</div>'+k.reported.map(function(a){return '<div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--ln)"><span>'+fmt(a.date)+(a.reason?' <span class="muted">('+esc(a.reason)+')</span>':'')+'</span><button class="btn sec sm" onclick="cancelAbs(\''+k.id+'\',\''+a.date+'\')">✕ Cancel</button></div>'}).join(''):'')+
    '<div class="row" style="margin-top:6px"><select id="ad_'+k.id+'">'+r.upcoming.map(function(d){return '<option value="'+d+'">'+fmt(d)+(r.notes[d]?' – '+esc(r.notes[d]):'')+'</option>'}).join('')+'</select><input id="ar_'+k.id+'" placeholder="Reason (optional)" style="flex:1;min-width:150px"><button class="btn sec" onclick="repAbs(\''+k.id+'\')">Send</button></div></div>'});
  $('app').innerHTML=h}
+function cancelAbs(id,d){if(!window.confirm('Cancel the reported absence for '+fmt(d)+'? The teacher will expect your child.'))return;call('cancelAbsence',S.token,d,id).then(function(){toast('✅ Absence cancelled');vKids()})}
 function repAbs(id){var d=$('ad_'+id).value,why=$('ar_'+id).value.trim();if(!d){toast('Pick a date');return}
  call('reportAbsence',S.token,d,id,why).then(function(){toast('✅ Absence reported – the teacher will see it');vKids()})}
 function vPCal(){var d=S.data,today=new Date().toISOString().slice(0,10),ds=d.dates.filter(function(x){return x>=today});
