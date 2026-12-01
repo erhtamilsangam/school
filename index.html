@@ -409,7 +409,10 @@ function quietBoot(){clearTimeout(S.qbT);S.qbT=setTimeout(function(){CALLQ=true;
 function vVol(){$('app').innerHTML='<div class="spin">Loading…</div>';call('volData',S.token).then(function(r){S.vol=r;drawVol()})}
 function drawVol(){var r=S.vol,h='<div class="card"><h2 style="margin:0">🙋 Saturday helpers</h2><div class="muted">Running a school Saturday takes many hands. Pick a duty where a spot is free – it is confirmed right away. You can cancel until <b>Thursday 18:00</b> before that Saturday.</div></div>';S.volL=[];
  if(!r.dates.length)h+='<div class="card muted">No upcoming school Saturdays.</div>';
- r.dates.forEach(function(dd){var free=dd.duties.reduce(function(a,x){var o=r.duties.filter(function(k){return k.name===x.duty})[0];return a+(o&&o.open?x.free:0)},0);
+ var fr=function(dd){return dd.duties.reduce(function(a,x){var o=r.duties.filter(function(k){return k.name===x.duty})[0];return a+(o&&o.open&&!dd.closed?x.free:0)},0)};
+ if(!S.volD||(S.volD!=='all'&&!r.dates.some(function(x){return x.date===S.volD})))S.volD=(r.dates.filter(function(x){return !x.closed})[0]||r.dates[0]||{}).date;
+ if(r.dates.length)h+='<div class="card" style="padding:10px 12px"><div class="muted" style="font-size:13px;margin-bottom:6px">Choose a Saturday:</div>'+r.dates.map(function(dd){var f=fr(dd),mine=dd.duties.some(function(x){return x.people.some(function(p){return p.mine})});return '<span class="chip'+(S.volD===dd.date?' on':'')+'" onclick="S.volD=\''+dd.date+'\';drawVol()">'+fmt(dd.date).replace(/ \d{4}$/,'')+(mine?' ✓':'')+' <span style="font-size:11px;opacity:.8">'+(dd.closed?'🔒':f?f+' open':'full')+'</span></span>'}).join('')+'<span class="chip'+(S.volD==='all'?' on':'')+'" onclick="S.volD=\'all\';drawVol()">All</span></div>';
+ r.dates.filter(function(dd){return S.volD==='all'||dd.date===S.volD}).forEach(function(dd){var free=dd.duties.reduce(function(a,x){var o=r.duties.filter(function(k){return k.name===x.duty})[0];return a+(o&&o.open?x.free:0)},0);
   h+='<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">'+fmt(dd.date)+(dd.note?' <span class="pill L">'+esc(dd.note)+'</span>':'')+'</h3>'+(dd.closed?'<span class="pill X">🔒 sign-up closed</span>':free?'<span class="pill P">'+free+' spot'+(free>1?'s':'')+' open</span>':'<span class="pill P">✅ all filled</span>')+'</div>';
   dd.duties.forEach(function(x){var o=r.duties.filter(function(k){return k.name===x.duty})[0]||{},mine=x.people.filter(function(p){return p.mine})[0],k=S.volL.push([dd.date,x.duty])-1;
    h+='<div style="border-top:1px solid var(--ln);padding:8px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:160px"><b>'+(DICON[x.duty]||'•')+' '+esc(x.duty)+'</b><div class="muted" style="font-size:13px">'+(x.people.length?x.people.map(function(p){return esc(p.name)+(p.pc?' <span class="pill comb" style="padding:0 6px;font-size:11px">PC</span>':'')+(p.note?' ('+esc(p.note)+')':'')}).join(', '):'nobody yet')+(x.free?' · <b>'+x.free+' free</b>':'')+'</div></div><div>'+
@@ -547,7 +550,7 @@ function calAddMany(){var ds=[].slice.call(document.querySelectorAll('#cgen .chi
  call('saveCalendarDates',S.token,ds).then(function(l){S.calY=syear(ds[0].date);calSaved(l);toast('✅ '+ds.length+' Saturdays added')})}
 
 /* ---------- Parent Council ---------- */
-var DICON={'Other help':'🤲','Tea & snacks':'☕','PC on duty':'🧭','Floor 1':'1️⃣','Floor 2':'2️⃣','Floor 3':'3️⃣','Play area':'🛝'};
+var DICON={'Tea':'☕','Snacks':'🍪','Other help':'🤲','Tea & snacks':'☕','PC on duty':'🧭','Floor 1':'1️⃣','Floor 2':'2️⃣','Floor 3':'3️⃣','Play area':'🛝'};
 function telA(p){return p&&p.phone?' <a href="tel:'+esc(String(p.phone).replace(/[^\d+]/g,''))+'" style="color:var(--b);text-decoration:none;white-space:nowrap">📞 '+esc(p.phone)+'</a>':''}
 function pcCard(){var d=S.data,l=d.pcToday||[],mine=d.pcMine||[];if(!l.length&&!mine.length)return '';var any=l.some(function(x){return x.primary||x.secondary});
  var h='<div class="card"><h3 style="margin:0 0 6px">👥 Parent Council – '+fmt(S.date)+'</h3>';
