@@ -175,7 +175,7 @@ function nav(){var u=S.data.user,G;
   ['📊 Reports',[['tdash','📈 My dashboard']].concat(u.admin?[['dash','🏫 School dashboard']]:[])],
   ['🗓 Planning',u.admin?[['plan','🗓 Saturday plan'],['agrid','🙋 Teacher availability'],['cal','📅 School calendar']]:[]],
   ['📚 Library',u.canLib?[['lib','Library']]:[]],
-  ['🤝 Parent council',u.pcadmin?[['pc','PC roster'],['pcm','PC members'],['pcd','📊 Who helps most']]:[]],
+  ['🤝 Parent council',u.pcadmin?[['pc','PC roster'],['pcm','PC members'],['pcd','📊 Volunteer overview']]:[]],
   ['⚙️ Admin',u.admin?[['people','👥 People'],['stud','🎒 Students'],['cls','🏫 Classes'],['msg','💬 Messages']]:[]],
   ['👤 Me',[['avail','🙋 My availability']].concat(u.parent?[['kids','👨‍👩‍👧 My children']]:[]).concat([['vol','🤲 Saturday helpers']])]]}
  G=G.filter(function(g){return g[1].length});var lab={};G.forEach(function(g){g[1].forEach(function(x){lab[x[0]]=x[1]})});
@@ -426,7 +426,7 @@ function volCx(k){var a=S.volL[k];if(!window.confirm('Cancel your sign-up for '+
 /* ---------- PC dashboard: who helps most ---------- */
 function vPCD(y){$('app').innerHTML='<div class="spin">Loading…</div>';call('pcDash',S.token,y||S.pcdY||'').then(function(r){S.pcdY=r.year;drawPCD(r)})}
 function drawPCD(r){var t=r.totals,kp=function(l,v){return '<div style="flex:1;min-width:120px;background:var(--bg);border-radius:12px;padding:10px 12px"><div style="font-size:24px;font-weight:700;color:var(--b)">'+v+'</div><div class="muted" style="font-size:12px">'+l+'</div></div>'};
- var h='<div class="card"><h2 style="margin:0">📊 Who helps most</h2><div class="muted">PC roster duties and parent sign-ups together. Done = Saturdays up to today.</div><div style="margin-top:8px">'+r.years.map(function(y){return '<span class="chip'+(y===r.year?' on':'')+'" onclick="vPCD(\''+y+'\')">'+y+'</span>'}).join('')+'</div>'+
+ var h='<div class="card"><h2 style="margin:0">📊 Volunteer overview</h2><div class="muted">PC roster duties and parent sign-ups together. Done = Saturdays up to today.</div><div style="margin-top:8px">'+r.years.map(function(y){return '<span class="chip'+(y===r.year?' on':'')+'" onclick="vPCD(\''+y+'\')">'+y+'</span>'}).join('')+'</div>'+
   '<div class="row" style="margin-top:10px">'+kp('Saturdays covered',t.saturdays)+kp('Duties done',t.done)+kp('Helpers',t.helpers)+kp('Parent volunteers (not PC)',t.volunteers)+kp('Duties planned ahead',t.planned)+'</div></div>';
  var gp=r.gaps.filter(function(g){return g.open.length});
  h+='<div class="card"><h3 style="margin-top:0">⚠️ Open spots – next Saturdays</h3>'+(gp.length?gp.map(function(g){return '<div style="margin:4px 0"><b>'+fmt(g.date).replace(/ \d{4}$/,'')+':</b> '+g.open.map(function(o){return (DICON[o.duty]||'•')+' '+esc(o.duty)+' <span class="pill A" style="padding:0 6px">'+o.free+'</span>'}).join(' · ')+'</div>'}).join(''):'<p class="muted">All duties are filled. 🎉</p>')+'</div>';
