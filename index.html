@@ -698,8 +698,12 @@ function saveParents(id){var g=function(i){return $(i).value.trim()};var m=g('pm
 
 /* ---------- parent portal ---------- */
 function vKids(){$('app').innerHTML='<div class="spin">Loading…</div>';call('parentView',S.token).then(function(r){S.pv=r;drawKids()},function(){$('app').innerHTML='<div class="card muted">No children are linked to this login yet. Please contact the school.</div>'})}
+/* read-only: who is on Parent Council / helper duty this Saturday (parent screen) */
+function kidsPC(){var l=(S.data&&S.data.pcToday)||[];if(!l.length)return '';
+ var who=function(x){var n=[];if(x.primary)n.push(esc(x.primary.name));if(x.secondary)n.push(esc(x.secondary.name));(x.helpers||[]).forEach(function(h){n.push(esc(h.name)+(h.note?' <span class="muted">('+esc(h.note)+')</span>':''))});return n.length?n.join(', '):'<span class="muted">–</span>'};
+ return '<div class="card"><h3 style="margin:0 0 6px">👥 Parent Council – '+fmt(S.date)+'</h3><table>'+l.map(function(x){return '<tr><td class="nw" style="vertical-align:top;width:40%">'+(DICON[x.duty]||'•')+' <b>'+esc(x.duty)+'</b></td><td>'+who(x)+'</td></tr>'}).join('')+'</table></div>'}
 function drawKids(){var r=S.pv,h='<div class="card"><h2 style="margin:0">Vanakkam 🙏</h2><div class="muted">Your children at ERH Tamil School</div></div>'+
- '<div class="card" style="background:var(--onb)"><b>🙋 Saturday helpers</b><div class="muted">Every Saturday runs on parents\' help – tea, snacks, floors and more. See where help is needed and sign up in one tap.</div><button class="btn sm" style="margin-top:8px" onclick="go(\'vol\')">🤲 See where help is needed</button></div>';
+ kidsPC()+'<div class="card" style="background:var(--onb)"><b>🙋 Saturday helpers</b><div class="muted">Every Saturday runs on parents\' help – tea, snacks, floors and more. See where help is needed and sign up in one tap.</div><button class="btn sm" style="margin-top:8px" onclick="go(\'vol\')">🤲 See where help is needed</button></div>';
  r.kids.forEach(function(k){
   h+='<div class="card"><div class="row" style="justify-content:space-between"><div><h2 style="margin:0">'+esc(k.name)+'</h2><div class="muted">'+esc(k.cls)+' · ID '+esc(k.id)+'</div></div>'+(k.pct==null?'':'<span class="pill '+(k.pct>=80?'P':k.pct>=60?'L':'A')+'" style="font-size:15px">Attendance '+k.pct+'%</span>')+'</div>';
   var fh=flg(k.flags);if(fh)h+='<div style="margin-top:8px">'+fh+'</div>'+flgLegend();
