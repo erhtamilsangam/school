@@ -111,7 +111,7 @@ var API='https://script.google.com/macros/s/AKfycbxrtkWhOQTYI-thGRNXwqI5iRluEbP8
 function call0(fn){var args=[].slice.call(arguments,1);return fetch(API,{method:'POST',body:JSON.stringify({fn:fn,args:args})})
  .then(function(r){return r.json()},function(){toast('⚠️ No internet connection');throw new Error('offline')})
  .then(function(r){if(r.ok)return r.data;var m=r.error||'Error';if(m.indexOf('LOGIN')>=0){S.token='';S.data=null;localStorage.removeItem('erhts_tok');localStorage.removeItem('erhts_boot');showLogin();}else{toast('⚠️ '+m);}throw new Error(m)})}
-var WR=['saveAttendance','reportAbsence','cancelAbsence','setAvailability','savePlan','savePerson','saveClass','deleteClass','setStudentActive','setStudentClass','saveStudentParents','saveCalendarDates','deleteCalendarDate','savePCMember','saveDuty','saveRosterDay','hwSave','hwDelete','hwMark','lateMark','lateUndo','libIssue','libReturn','libAddBooks','libSetStatus'];
+var WR=['volSignup','volCancel','saveAttendance','reportAbsence','cancelAbsence','setAvailability','savePlan','savePerson','saveClass','deleteClass','setStudentActive','setStudentClass','saveStudentParents','saveCalendarDates','deleteCalendarDate','savePCMember','saveDuty','saveRosterDay','hwSave','hwDelete','hwMark','lateMark','lateUndo','libIssue','libReturn','libAddBooks','libSetStatus'];
 var BZ={n:0,w:0,fl:{},slow:null},CALLQ=false,LASTBTN=null;
 document.addEventListener('click',function(e){var b=e.target&&e.target.closest?e.target.closest('button'):null;LASTBTN=b?{el:b,t:Date.now()}:null},true);
 function busyShow(){var tb=$('topbar'),bz=$('busy');if(!tb)return;tb.style.display=BZ.n?'block':'none';
@@ -169,15 +169,15 @@ function load(date){flushAS();var key='erhts_boot';
   if(!d.user.admin)d.mySessions.slice(0,3).forEach(function(s){call('getRoster',S.token,d.date,s.id).then(function(r){S.rost[s.id]=r},function(){})})})}
 function fixView(d){if(d.user.parentOnly&&['kids','pcal'].indexOf(S.view)<0)S.view='kids'}
 function nav(){var u=S.data.user,G;
- if(u.parentOnly)G=[['👨‍👩‍👧 My children',[['kids','My children']]],['📅 Calendar',[['pcal','School calendar']]]];
+ if(u.parentOnly)G=[['👨‍👩‍👧 My children',[['kids','My children']]],['🙋 Help',[['vol','Saturday helpers']]],['📅 Calendar',[['pcal','School calendar']]]];
  else{G=[['🏠 Home',[['home','My classes']]],
   ['⏰ Late',u.canLate?[['late','Late arrivals']]:[]],
   ['📊 Reports',[['tdash','📈 My dashboard']].concat(u.admin?[['dash','🏫 School dashboard']]:[])],
   ['🗓 Planning',u.admin?[['plan','🗓 Saturday plan'],['agrid','🙋 Teacher availability'],['cal','📅 School calendar']]:[]],
   ['📚 Library',u.canLib?[['lib','Library']]:[]],
-  ['🤝 Parent council',u.pcadmin?[['pc','PC roster'],['pcm','PC members']]:[]],
+  ['🤝 Parent council',u.pcadmin?[['pc','PC roster'],['pcm','PC members'],['pcd','📊 Who helps most']]:[]],
   ['⚙️ Admin',u.admin?[['people','👥 People'],['stud','🎒 Students'],['cls','🏫 Classes'],['msg','💬 Messages']]:[]],
-  ['👤 Me',[['avail','🙋 My availability']].concat(u.parent?[['kids','👨‍👩‍👧 My children']]:[])]]}
+  ['👤 Me',[['avail','🙋 My availability']].concat(u.parent?[['kids','👨‍👩‍👧 My children']]:[]).concat([['vol','🤲 Saturday helpers']])]]}
  G=G.filter(function(g){return g[1].length});var lab={};G.forEach(function(g){g[1].forEach(function(x){lab[x[0]]=x[1]})});
  S.G=G;bnav(G);
  $('nav').style.display='flex';$('nav').innerHTML=G.map(function(g,i){var on=g[1].some(function(x){return x[0]===S.view});
@@ -201,7 +201,7 @@ function syear(d){var y=+d.slice(0,4),m=+d.slice(5,7),s=m>=9?y:y-1;return s+'-'+
 function noteOf(d){return (S.data.notes||{})[d]||''}
 function dateSel(){var g={};S.data.dates.forEach(function(d){(g[syear(d)]=g[syear(d)]||[]).push(d)});
  return '<select onchange="load(this.value)">'+Object.keys(g).sort().map(function(y){return '<optgroup label="School year '+y+'">'+g[y].map(function(d){return '<option value="'+d+'"'+(d===S.date?' selected':'')+'>'+fmt(d)+(noteOf(d)?' – '+esc(noteOf(d)):'')+'</option>'}).join('')+'</optgroup>'}).join('')+'</select>'}
-function render(){({home:vHome,avail:vAvail,mark:vMark,dash:vDash,plan:vPlan,agrid:vGrid,msg:vMsg,people:vPeople,stud:vStud,tdash:vTDash,cls:vCls,cal:vCal,pc:vPC,pcm:vPCM,hw:vHW,hwc:vHWC,kids:vKids,pcal:vPCal,late:vLate,lib:vLib})[S.view]()}
+function render(){({home:vHome,avail:vAvail,mark:vMark,dash:vDash,plan:vPlan,agrid:vGrid,msg:vMsg,people:vPeople,stud:vStud,tdash:vTDash,cls:vCls,cal:vCal,pc:vPC,pcm:vPCM,hw:vHW,hwc:vHWC,kids:vKids,vol:vVol,pcd:vPCD,pcal:vPCal,late:vLate,lib:vLib})[S.view]()}
 
 /* ---------- teacher home ---------- */
 function statLine(s){var t=s.stats;if(!t)return '';var ch=function(txt,bg,fg){return '<span style="display:inline-block;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:600;background:'+bg+';color:'+fg+';margin:6px 6px 0 0">'+txt+'</span>'};
@@ -405,6 +405,33 @@ function planAuto(){var date=S.date,ed=S.edit;S.planSaved=true;autosave('plan',f
 function savePl(){planAuto()}
 function quietBoot(){clearTimeout(S.qbT);S.qbT=setTimeout(function(){CALLQ=true;call('bootstrap',S.token,S.date).then(function(d){var ed=S.edit;S.data=d;try{localStorage.setItem('erhts_boot',JSON.stringify(d))}catch(e){}S.edit=ed})},1500)}
 
+/* ---------- Saturday helpers (sign up) ---------- */
+function vVol(){$('app').innerHTML='<div class="spin">Loading…</div>';call('volData',S.token).then(function(r){S.vol=r;drawVol()})}
+function drawVol(){var r=S.vol,h='<div class="card"><h2 style="margin:0">🙋 Saturday helpers</h2><div class="muted">Running a school Saturday takes many hands. Pick a duty where a spot is free – it is confirmed right away. You can cancel until <b>Thursday 18:00</b> before that Saturday.</div></div>';S.volL=[];
+ if(!r.dates.length)h+='<div class="card muted">No upcoming school Saturdays.</div>';
+ r.dates.forEach(function(dd){var free=dd.duties.reduce(function(a,x){var o=r.duties.filter(function(k){return k.name===x.duty})[0];return a+(o&&o.open?x.free:0)},0);
+  h+='<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">'+fmt(dd.date)+(dd.note?' <span class="pill L">'+esc(dd.note)+'</span>':'')+'</h3>'+(dd.closed?'<span class="pill X">🔒 sign-up closed</span>':free?'<span class="pill P">'+free+' spot'+(free>1?'s':'')+' open</span>':'<span class="pill P">✅ all filled</span>')+'</div>';
+  dd.duties.forEach(function(x){var o=r.duties.filter(function(k){return k.name===x.duty})[0]||{},mine=x.people.filter(function(p){return p.mine})[0],k=S.volL.push([dd.date,x.duty])-1;
+   h+='<div style="border-top:1px solid var(--ln);padding:8px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:160px"><b>'+(DICON[x.duty]||'•')+' '+esc(x.duty)+'</b><div class="muted" style="font-size:13px">'+(x.people.length?x.people.map(function(p){return esc(p.name)+(p.pc?' <span class="pill comb" style="padding:0 6px;font-size:11px">PC</span>':'')+(p.note?' ('+esc(p.note)+')':'')}).join(', '):'nobody yet')+(x.free?' · <b>'+x.free+' free</b>':'')+'</div></div><div>'+
+    (mine?'<span class="pill P">✓ You</span>'+(!dd.closed&&!mine.pc?' <button class="btn sec sm" onclick="volCx('+k+')">✕ Cancel</button>':''):
+     !o.open?'<span class="muted" style="font-size:12px">arranged by PC</span>':dd.closed?'':x.free?'<button class="btn sm" onclick="volUp('+k+')">🙋 Sign up</button>':'<span class="muted" style="font-size:12px">full</span>')+'</div></div>'});
+  h+='</div>'});
+ $('app').innerHTML=h}
+function volUp(k){var a=S.volL[k],d=a[0],duty=a[1],o=S.vol.duties.filter(function(x){return x.name===duty})[0]||{},note='';if(o.askNote){note=window.prompt('What will you bring / do? (optional, e.g. fruit, tea for 30)','');if(note===null)return}
+ call('volSignup',S.token,d,duty,note||'').then(function(r){S.vol=r;drawVol();toast('🙏 Thank you! You are on '+duty+' – '+fmt(d))})}
+function volCx(k){var a=S.volL[k];if(!window.confirm('Cancel your sign-up for '+a[1]+' on '+fmt(a[0])+'?'))return;call('volCancel',S.token,a[0],a[1]).then(function(r){S.vol=r;drawVol();toast('Sign-up cancelled')})}
+/* ---------- PC dashboard: who helps most ---------- */
+function vPCD(y){$('app').innerHTML='<div class="spin">Loading…</div>';call('pcDash',S.token,y||S.pcdY||'').then(function(r){S.pcdY=r.year;drawPCD(r)})}
+function drawPCD(r){var t=r.totals,kp=function(l,v){return '<div style="flex:1;min-width:120px;background:var(--bg);border-radius:12px;padding:10px 12px"><div style="font-size:24px;font-weight:700;color:var(--b)">'+v+'</div><div class="muted" style="font-size:12px">'+l+'</div></div>'};
+ var h='<div class="card"><h2 style="margin:0">📊 Who helps most</h2><div class="muted">PC roster duties and parent sign-ups together. Done = Saturdays up to today.</div><div style="margin-top:8px">'+r.years.map(function(y){return '<span class="chip'+(y===r.year?' on':'')+'" onclick="vPCD(\''+y+'\')">'+y+'</span>'}).join('')+'</div>'+
+  '<div class="row" style="margin-top:10px">'+kp('Saturdays covered',t.saturdays)+kp('Duties done',t.done)+kp('Helpers',t.helpers)+kp('Parent volunteers (not PC)',t.volunteers)+kp('Duties planned ahead',t.planned)+'</div></div>';
+ var gp=r.gaps.filter(function(g){return g.open.length});
+ h+='<div class="card"><h3 style="margin-top:0">⚠️ Open spots – next Saturdays</h3>'+(gp.length?gp.map(function(g){return '<div style="margin:4px 0"><b>'+fmt(g.date).replace(/ \d{4}$/,'')+':</b> '+g.open.map(function(o){return (DICON[o.duty]||'•')+' '+esc(o.duty)+' <span class="pill A" style="padding:0 6px">'+o.free+'</span>'}).join(' · ')+'</div>'}).join(''):'<p class="muted">All duties are filled. 🎉</p>')+'</div>';
+ var max=Math.max.apply(null,[1].concat(r.people.map(function(p){return p.done})));
+ h+='<div class="card"><h3 style="margin-top:0">🏆 Contributions '+r.year+'</h3>'+(r.people.length?'<div style="overflow-x:auto"><table><tr><th>#</th><th>Name</th><th>Done</th><th class="hm">Planned</th><th>Duties</th><th class="hm">Last</th></tr>'+r.people.map(function(p,i){
+   return '<tr><td>'+(i+1)+'</td><td class="nw">'+esc(p.name)+' '+(p.member?'<span class="pill comb" style="padding:0 6px;font-size:11px">PC</span>':'<span class="pill P" style="padding:0 6px;font-size:11px">Parent</span>')+'</td><td style="min-width:110px"><div style="display:flex;align-items:center;gap:6px"><div style="height:8px;border-radius:4px;background:var(--b);width:'+Math.round(p.done*70/max)+'px"></div><b>'+p.done+'</b></div></td><td class="hm">'+(p.planned||'–')+'</td><td style="font-size:12px">'+Object.keys(p.byDuty).map(function(k){return (DICON[k]||'•')+' '+esc(k)+' ×'+p.byDuty[k]}).join(', ')+'</td><td class="hm nw">'+(p.last?fmt(p.last).replace(/ \d{4}$/,''):'–')+'</td></tr>'}).join('')+'</table></div>':'<p class="muted">No duties yet in this year.</p>')+'</div>';
+ $('app').innerHTML=h}
+
 /* home auto-refresh: every 60 s while Home is open and visible */
 function homeRefresh(){if(!S.token||S.view!=='home'||document.visibilityState!=='visible'||S.hrBusy)return;S.hrBusy=true;CALLQ=true;
  call('bootstrap',S.token,S.date).then(function(d){S.hrBusy=false;var ed=S.edit;S.data=d;S.edit=ed;try{localStorage.setItem('erhts_boot',JSON.stringify(d))}catch(e){}if(S.view==='home')render()},function(){S.hrBusy=false})}
@@ -520,11 +547,11 @@ function calAddMany(){var ds=[].slice.call(document.querySelectorAll('#cgen .chi
  call('saveCalendarDates',S.token,ds).then(function(l){S.calY=syear(ds[0].date);calSaved(l);toast('✅ '+ds.length+' Saturdays added')})}
 
 /* ---------- Parent Council ---------- */
-var DICON={'Tea & snacks':'☕','PC on duty':'🧭','Floor 1':'1️⃣','Floor 2':'2️⃣','Floor 3':'3️⃣','Play area':'🛝'};
+var DICON={'Other help':'🤲','Tea & snacks':'☕','PC on duty':'🧭','Floor 1':'1️⃣','Floor 2':'2️⃣','Floor 3':'3️⃣','Play area':'🛝'};
 function telA(p){return p&&p.phone?' <a href="tel:'+esc(String(p.phone).replace(/[^\d+]/g,''))+'" style="color:var(--b);text-decoration:none;white-space:nowrap">📞 '+esc(p.phone)+'</a>':''}
 function pcCard(){var d=S.data,l=d.pcToday||[],mine=d.pcMine||[];if(!l.length&&!mine.length)return '';var any=l.some(function(x){return x.primary||x.secondary});
  var h='<div class="card"><h3 style="margin:0 0 6px">👥 Parent Council – '+fmt(S.date)+'</h3>';
- h+=any?'<table>'+l.map(function(x){return '<tr><td class="nw" style="vertical-align:top">'+(DICON[x.duty]||'•')+' <b>'+esc(x.duty)+'</b></td><td>'+(x.primary?esc(x.primary.name)+telA(x.primary):'<span class="pill A">not set</span>')+(x.secondary?'<div class="muted">backup: '+esc(x.secondary.name)+telA(x.secondary)+'</div>':'')+(x.note?'<div class="muted">📝 '+esc(x.note)+'</div>':'')+'</td></tr>'}).join('')+'</table>':'<p class="muted">The PC roster for this Saturday is not filled yet.</p>';
+ h+=any?'<table>'+l.map(function(x){return '<tr><td class="nw" style="vertical-align:top">'+(DICON[x.duty]||'•')+' <b>'+esc(x.duty)+'</b></td><td>'+(x.primary?esc(x.primary.name)+telA(x.primary):'<span class="pill A">not set</span>')+(x.secondary?'<div class="muted">backup: '+esc(x.secondary.name)+telA(x.secondary)+'</div>':'')+(x.note?'<div class="muted">📝 '+esc(x.note)+'</div>':'')+((x.helpers||[]).length?'<div class="muted">🙋 Helpers: '+x.helpers.map(function(hh){return esc(hh.name)+(hh.note?' ('+esc(hh.note)+')':'')}).join(', ')+'</div>':'')+'</td></tr>'}).join('')+'</table>':'<p class="muted">The PC roster for this Saturday is not filled yet.</p>';
  if(mine.length)h+='<div style="margin-top:10px;padding:8px 10px;background:var(--onb);border-radius:10px"><b>Your PC duties:</b> '+mine.map(function(m){return fmt(m.date).replace(/ \d{4}$/,'')+' – '+esc(m.duty)+' ('+m.as.toLowerCase()+')'}).join(' · ')+'</div>';
  return h+'</div>'}
 function vPC(y){$('app').innerHTML='<div class="spin">Loading PC roster…</div>';call('pcData',S.token,y||S.pcY||'').then(function(r){S.pcd=r;S.pcY=r.year;var today=new Date().toISOString().slice(0,10);if(!S.pcDate||r.dates.indexOf(S.pcDate)<0)S.pcDate=r.dates.filter(function(x){return x>=today})[0]||r.dates[0];drawPC()})}
@@ -534,7 +561,7 @@ function drawPC(){var r=S.pcd,ds=r.duties.filter(function(d){return d.active}),d
   (r.members.filter(function(m){return m.active}).length?'':'<p class="pill L" style="margin-top:8px">Add people in "PC members" first.</p>')+'</div>';
  if(!r.dates.length){$('app').innerHTML=h+'<div class="card muted">No school dates in this year. Add them in School calendar.</div>';return}
  h+=asBar()+'<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Edit one Saturday</h3><select onchange="flushAS();S.pcDate=this.value;drawPC()">'+r.dates.map(function(d){return '<option value="'+d+'"'+(d===S.pcDate?' selected':'')+'>'+fmt(d)+(r.notes[d]?' – '+esc(r.notes[d]):'')+'</option>'}).join('')+'</select></div>';
- h+='<div id="pcday">'+ds.map(function(d){var x=day[d.name]||{};return '<div data-duty="'+esc(d.name)+'" style="border-top:1px solid var(--ln);padding:10px 0"><div style="font-weight:600;margin-bottom:6px">'+(DICON[d.name]||'•')+' '+esc(d.name)+'</div><div class="row"><label class="muted" style="flex:1;min-width:150px">Primary<br><select class="pp" style="width:100%" onchange="pcAuto()">'+pcOpt(x.p,r.members)+'</select></label><label class="muted" style="flex:1;min-width:150px">Secondary<br><select class="ps" style="width:100%" onchange="pcAuto()">'+pcOpt(x.s,r.members)+'</select></label><label class="muted" style="flex:1;min-width:150px">Note<br><input class="pn" value="'+esc(x.n||'')+'" placeholder="optional" style="width:100%" onchange="pcAuto()"></label></div></div>'}).join('')+'</div>'+
+ h+='<div id="pcday">'+ds.map(function(d){var x=day[d.name]||{};return '<div data-duty="'+esc(d.name)+'" style="border-top:1px solid var(--ln);padding:10px 0"><div style="font-weight:600;margin-bottom:6px">'+(DICON[d.name]||'•')+' '+esc(d.name)+'</div><div class="row"><label class="muted" style="flex:1;min-width:150px">Primary<br><select class="pp" style="width:100%" onchange="pcAuto()">'+pcOpt(x.p,r.members)+'</select></label><label class="muted" style="flex:1;min-width:150px">Secondary<br><select class="ps" style="width:100%" onchange="pcAuto()">'+pcOpt(x.s,r.members)+'</select></label><label class="muted" style="flex:1;min-width:150px">Note<br><input class="pn" value="'+esc(x.n||'')+'" placeholder="optional" style="width:100%" onchange="pcAuto()"></label></div>'+pcSU(d)+'</div>'}).join('')+'</div>'+
   '</div>';
  // year overview
  var nm={};r.members.forEach(function(m){nm[m.id]=m.name});var sh=function(id){return id?esc((nm[id]||'?').split(' ')[0]):'<span style="color:var(--no)">⚠</span>'};
@@ -544,19 +571,23 @@ function drawPC(){var r=S.pcd,ds=r.duties.filter(function(d){return d.active}),d
  var ms=r.members.filter(function(m){return m.active}).sort(function(a,b){return (r.count[a.id]||0)-(r.count[b.id]||0)});
  h+='<div class="card"><h3>Duties per person ('+r.year+')</h3><p class="muted">Fewest first – helps to involve everyone.</p>'+ms.map(function(m){var n=r.count[m.id]||0;return '<span class="chip" style="cursor:default">'+esc(m.name)+' <b class="pill '+(n?'P':'A')+'" style="padding:1px 7px">'+n+'</b></span>'}).join('')+'</div>';
  // duties setup
- h+='<div class="card"><h3>Duties</h3><table><tr><th>Order</th><th>Duty</th><th>Status</th><th></th></tr>'+r.duties.map(function(d,i){return '<tr><td>'+d.order+'</td><td>'+(DICON[d.name]||'•')+' '+esc(d.name)+'</td><td><span class="pill '+(d.active?'P':'X')+'">'+(d.active?'Active':'Off')+'</span></td><td><button class="btn sec sm" onclick="editDuty('+i+')">Edit</button></td></tr>'}).join('')+'</table>'+
+ h+='<div class="card"><h3>Duties</h3><table><tr><th>Order</th><th>Duty</th><th>Status</th><th>People</th><th>Parents sign up</th><th></th></tr>'+r.duties.map(function(d,i){return '<tr><td>'+d.order+'</td><td>'+(DICON[d.name]||'•')+' '+esc(d.name)+'</td><td><span class="pill '+(d.active?'P':'X')+'">'+(d.active?'Active':'Off')+'</span></td><td>'+d.slots+'</td><td>'+(d.open?'✅ yes'+(d.askNote?' (with note)':''):'– PC only')+'</td><td><button class="btn sec sm" onclick="editDuty('+i+')">Edit</button></td></tr>'}).join('')+'</table>'+
   '<button class="btn sec" style="margin-top:10px" onclick="addDuty()">➕ Add duty</button></div>';
  $('app').innerHTML=h;S.dOld=''}
+function pcSU(d){var su=((S.pcd.signups||{})[S.pcDate]||{})[d.name]||[];var x=(S.pcd.roster[S.pcDate]||{})[d.name]||{},n=(x.p?1:0)+(x.s?1:0)+su.length;S.pcSUl=S.pcSUl||[];
+ return '<div style="margin-top:6px;font-size:13px">'+(su.length?'🙋 Signed up: '+su.map(function(v){var k=S.pcSUl.push([d.name,v.email])-1;return '<span class="chip" style="cursor:default">'+esc(v.name)+(v.note?' · '+esc(v.note):'')+' <a style="cursor:pointer;color:var(--no)" title="Remove" onclick="pcRmSU('+k+')">✕</a></span>'}).join(''):'')+
+  '<span class="muted"> '+n+' of '+d.slots+' filled'+(d.open?' · parents can sign up':' · PC only')+'</span></div>'}
+function pcRmSU(k){var a=S.pcSUl[k];if(!a||!window.confirm('Remove this sign-up for '+fmt(S.pcDate)+'?'))return;call('volCancel',S.token,S.pcDate,a[0],a[1]).then(function(){toast('✅ Removed');vPC(S.pcY)})}
 function pcAuto(){var items=[].slice.call(document.querySelectorAll('#pcday [data-duty]')).map(function(tr){return {duty:tr.dataset.duty,primary:tr.querySelector('.pp').value,secondary:tr.querySelector('.ps').value,note:tr.querySelector('.pn').value.trim()}});
  var bad=items.filter(function(x){return x.primary&&x.primary===x.secondary});if(bad.length){asSet('err','⚠️ Not saved – primary and secondary must be different ('+esc(bad[0].duty)+')');return}
  var date=S.pcDate,yr=S.pcY;autosave('pc',function(){return call('saveRosterDay',S.token,date,items,yr).then(function(r){S.pcd=r;var a=document.activeElement;if(!(a&&a.closest&&a.closest('#pcday'))&&S.view==='pc'&&S.pcDate===date)drawPC();if(date===S.date)quietBoot()})})}
 function savePCDay(){pcAuto()}
 
-function formD(t){return '<h3 style="margin-top:0">'+t+'</h3><input id="dn" placeholder="Duty name, e.g. Entrance gate" style="width:100%"><div class="row" style="margin-top:8px"><input id="do" type="number" placeholder="Order" style="width:90px"><label class="muted"><input type="checkbox" id="da" checked> Active</label></div><div class="row" style="margin-top:10px"><button class="btn" onclick="saveDutyF()">💾 Save duty</button><button class="btn sec" onclick="closeModal()">Cancel</button></div>'}
+function formD(t){return '<h3 style="margin-top:0">'+t+'</h3><input id="dn" placeholder="Duty name, e.g. Entrance gate" style="width:100%"><div class="row" style="margin-top:8px"><input id="do" type="number" placeholder="Order" style="width:90px"><label class="muted"><input type="checkbox" id="da" checked> Active</label></div><div class="row" style="margin-top:8px"><label class="muted">People needed per Saturday <input id="dsl" type="number" min="1" value="2" style="width:70px"></label></div><div style="margin-top:8px"><label class="muted"><input type="checkbox" id="dop"> Parents can sign up for this duty</label><br><label class="muted"><input type="checkbox" id="dnt"> Ask for a note (e.g. what they bring)</label></div><div class="row" style="margin-top:10px"><button class="btn" onclick="saveDutyF()">💾 Save duty</button><button class="btn sec" onclick="closeModal()">Cancel</button></div>'}
 function addDuty(){S.dOld='';openModal(formD('Add a duty'));$('dn').focus()}
-function editDuty(i){var d=S.pcd.duties[i];S.dOld=d.name;openModal(formD('Edit '+esc(d.name)));$('dn').value=d.name;$('do').value=d.order;$('da').checked=d.active}
+function editDuty(i){var d=S.pcd.duties[i];S.dOld=d.name;openModal(formD('Edit '+esc(d.name)));$('dn').value=d.name;$('do').value=d.order;$('da').checked=d.active;$('dsl').value=d.slots||2;$('dop').checked=!!d.open;$('dnt').checked=!!d.askNote}
 function saveDutyF(){var n=$('dn').value.trim();if(!n){toast('Enter a duty name');return}
- call('saveDuty',S.token,{name:n,oldName:S.dOld,order:$('do').value,active:$('da').checked,year:S.pcY}).then(function(r){S.pcd=r;closeModal();drawPC();toast('✅ Duty saved');load(S.date)})}
+ call('saveDuty',S.token,{name:n,oldName:S.dOld,order:$('do').value,active:$('da').checked,slots:$('dsl').value,open:$('dop').checked,askNote:$('dnt').checked,year:S.pcY}).then(function(r){S.pcd=r;closeModal();drawPC();toast('✅ Duty saved');load(S.date)})}
 function vPCM(){$('app').innerHTML='<div class="spin">Loading…</div>';call('pcData',S.token,S.pcY||'').then(function(r){S.pcd=r;S.pcY=r.year;drawPCM()})}
 function drawPCM(){var r=S.pcd;var h='<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">PC members</h2><button class="btn" onclick="addPCM()">➕ Add member</button></div><p class="muted">Parents and helpers who can be put on the PC roster. Their name and phone are shown to teachers on duty days. Email is optional – only needed if they should log in.</p><table><tr><th>Name</th><th>Phone</th><th class="hm">Email</th><th>Duties '+r.year+'</th><th></th></tr>'+
   r.members.map(function(m,i){return '<tr'+(m.active?'':' style="opacity:.55"')+'><td>'+esc(m.name)+(m.active?'':' <span class="pill X">inactive</span>')+'</td><td class="nw">'+esc(m.phone)+'</td><td class="hm muted">'+esc(m.email)+'</td><td>'+(r.count[m.id]||0)+'</td><td><button class="btn sec sm" onclick="editPCM('+i+')">Edit</button></td></tr>'}).join('')+'</table>'+(r.members.length?'':'<p class="muted">No members yet.</p>')+'</div>'+
@@ -609,7 +640,8 @@ function saveParents(id){var g=function(i){return $(i).value.trim()};var m=g('pm
 
 /* ---------- parent portal ---------- */
 function vKids(){$('app').innerHTML='<div class="spin">Loading…</div>';call('parentView',S.token).then(function(r){S.pv=r;drawKids()},function(){$('app').innerHTML='<div class="card muted">No children are linked to this login yet. Please contact the school.</div>'})}
-function drawKids(){var r=S.pv,h='<div class="card"><h2 style="margin:0">Vanakkam 🙏</h2><div class="muted">Your children at ERH Tamil School</div></div>';
+function drawKids(){var r=S.pv,h='<div class="card"><h2 style="margin:0">Vanakkam 🙏</h2><div class="muted">Your children at ERH Tamil School</div></div>'+
+ '<div class="card" style="background:var(--onb)"><b>🙋 Saturday helpers</b><div class="muted">Every Saturday runs on parents\' help – tea, snacks, floors and more. See where help is needed and sign up in one tap.</div><button class="btn sm" style="margin-top:8px" onclick="go(\'vol\')">🤲 See where help is needed</button></div>';
  r.kids.forEach(function(k){
   h+='<div class="card"><div class="row" style="justify-content:space-between"><div><h2 style="margin:0">'+esc(k.name)+'</h2><div class="muted">'+esc(k.cls)+' · ID '+esc(k.id)+'</div></div>'+(k.pct==null?'':'<span class="pill '+(k.pct>=80?'P':k.pct>=60?'L':'A')+'" style="font-size:15px">Attendance '+k.pct+'%</span>')+'</div>';
   var fh=flg(k.flags);if(fh)h+='<div style="margin-top:8px">'+fh+'</div>'+flgLegend();
