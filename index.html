@@ -427,7 +427,11 @@ function kp(l,v,c){return '<div class="kpi"><div class="l">'+l+'</div><div class
 function al(t,arr,f){return '<p style="margin:8px 0 4px"><b>'+t+'</b> <span class="pill '+(arr.length?'A':'P')+'">'+arr.length+'</span></p>'+arr.map(function(x){return '<div class="muted">• '+esc(x.name)+' ('+x.cls+') – '+f(x)+'</div>'}).join('')}
 
 /* ---------- Saturday plan (M3) ---------- */
-function vPlan(){var d=S.data;S.edit=JSON.parse(JSON.stringify(d.plan));S.planInit=true;drawPlan()}
+function vPlan(){var d=S.data;S.edit=JSON.parse(JSON.stringify(d.plan));S.planInit=true;drawPlan();planFresh()}
+/* reload the plan from the server (availability may have changed) unless the admin is in the middle of an edit */
+function planFresh(){if(S.planBusy)return;S.planBusy=true;CALLQ=true;var date=S.date;call('bootstrap',S.token,date).then(function(d){S.planBusy=false;if(S.date!==date)return;var ed=S.edit;S.data=d;try{localStorage.setItem('erhts_boot',JSON.stringify(d))}catch(e){}
+ var a=document.activeElement,busy=a&&a.closest&&a.closest('#app')&&/SELECT|INPUT|TEXTAREA/.test(a.tagName);
+ if(S.view==='plan'&&!asPending()&&!busy){S.edit=JSON.parse(JSON.stringify(d.plan));S.planInit=true;drawPlan()}else S.edit=ed},function(){S.planBusy=false})}
 function drawPlan(){if(S.planInit)S.planInit=false;else planAuto();var d=S.data,teachers=d.people.filter(function(p){return p.active!==false&&String(p.active).toUpperCase()!=='FALSE'});
  var h='<div class="card"><div class="row" style="justify-content:space-between"><div><h2 style="margin:0">Saturday plan</h2><div class="muted">Only for this date. Next Saturday starts again as normal classes.</div></div>'+dateSel()+'</div>'+(function(){var c=0,a=0;S.edit.forEach(function(x){x.teachers.forEach(function(e){if((x.pending||[]).indexOf(e)>=0)a++;else c++})});return '<div style="margin-top:8px"><span class="pill P">✅ '+c+' confirmed</span> <span class="pill L">⏳ '+a+' assumed (no answer yet)</span></div>'})()+'<p class="muted" style="margin:8px 0 0">🤖 Automatic: each class gets its own teachers who marked available. Teachers who have not answered count as coming until <b>Thursday 18:00</b>. Change a class only when needed – that class then stays as you set it.</p>'+(function(){var na=S.edit.filter(function(x){return !x.teachers.length});return na.length?'<div class="pill A" style="margin-top:8px;display:inline-block;white-space:normal">⚠️ Needs admin: '+na.map(function(x){return esc(x.classes.join(' + '))}).join(', ')+'</div>':'<div class="pill P" style="margin-top:8px;display:inline-block">✅ All classes have a teacher</div>'})()+'</div>'+asBar();
  S.edit.forEach(function(s,i){var comb=s.classes.length>1;h+='<div class="card sess"><div class="row" style="justify-content:space-between"><h3 style="margin:0">'+s.classes.join(' + ')+(comb?' <span class="pill comb">Combined</span>':'')+(s.teachers.length?'':' <span class="pill A">⚠️ Needs admin</span>')+(s.manual?' <span class="pill comb">✋ Set by admin</span>':' <span class="pill P">🤖 Automatic</span>')+'</h3><div>'+(comb?'<button class="btn sec sm" onclick="splitS('+i+')">Split</button> ':'')+(s.manual?'<button class="btn sec sm" onclick="toAuto('+i+')">↺ Automatic</button>':'')+'</div></div>'+planInfo(s)+
@@ -487,7 +491,7 @@ function drawPCD(r){var t=r.totals,kp=function(l,v){return '<div style="flex:1;m
  $('app').innerHTML=h}
 
 /* home auto-refresh: every 60 s while Home is open and visible */
-function homeRefresh(){if(!S.token||S.view!=='home'||document.visibilityState!=='visible'||S.hrBusy)return;S.hrBusy=true;CALLQ=true;
+function homeRefresh(){if(S.token&&S.view==='plan'&&document.visibilityState==='visible')return planFresh();if(!S.token||S.view!=='home'||document.visibilityState!=='visible'||S.hrBusy)return;S.hrBusy=true;CALLQ=true;
  call('bootstrap',S.token,S.date).then(function(d){S.hrBusy=false;var ed=S.edit;S.data=d;S.edit=ed;try{localStorage.setItem('erhts_boot',JSON.stringify(d))}catch(e){}if(S.view==='home')render()},function(){S.hrBusy=false})}
 setInterval(homeRefresh,60000);
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')homeRefresh()});
