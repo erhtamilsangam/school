@@ -801,7 +801,7 @@ function gate(v,detail,cont){if(!S.data||S.data.user.parentOnly)return cont();
   if(DASHV[v])askReason(PROT[v],'',function(reason){logA(PROT[v],detail,reason,'report').then(function(r){WM.reason=reason;cont();wmOn(r)})});
   else{cont();CALLQ=true;logA(PROT[v],detail,'Auto: '+AUTOR[v],'view').then(wmOn,function(){})}})}
 function dmy(at){var d=String(at||'');return d.slice(8,10)+'.'+d.slice(5,7)+'.'+d.slice(0,4)+' '+d.slice(11,16)}
-function wmOn(r){if(!r||!r.id)return;if(r.k&&fpOn(r.k)&&PROT[S.view])setTimeout(render,0);WM.r=r;WM.on=true;WM.last=Date.now();
+function wmOn(r){if(!r||!r.id)return;if(r.k&&fpOn(r.k)&&PROT[S.view]){var fv0=S.view;setTimeout(function(){if(S.view!==fv0||$('app').querySelector('.spin')||(fv0==='mark'&&!S.roster))return;render()},0)}WM.r=r;WM.on=true;WM.last=Date.now();
  var txt=r.name+' · '+dmy(r.at).slice(0,10)+' · '+r.id;
  var svg='<svg xmlns="http://www.w3.org/2000/svg" width="440" height="260"><text x="40" y="150" transform="rotate(-28 220 130)" font-family="Arial" font-size="15" font-weight="bold" fill="rgba(200,30,60,0.16)">'+esc(txt)+'</text></svg>';
  var o=$('wmo');if(!o){o=document.createElement('div');o.id='wmo';document.body.appendChild(o)}
