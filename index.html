@@ -173,11 +173,11 @@ function nav(){var u=S.data.user,G;
  else{G=[['🏠 Home',[['home','My classes']]],
   ['⏰ Late',u.canLate?[['late','Late arrivals']]:[]],
   ['📊 Reports',[['tdash','📈 My dashboard']].concat(u.admin?[['dash','🏫 School dashboard']]:[])],
-  ['🗓 Planning',u.admin?[['plan','🗓 Saturday plan'],['agrid','🙋 Teacher availability'],['cal','📅 School calendar']]:[]],
+  ['🗓 Planning',u.admin?[['plan','🗓 Saturday plan'],['aduty','🛡️ Admin duty'],['agrid','🙋 Teacher availability'],['cal','📅 School calendar']]:[]],
   ['📚 Library',u.canLib?[['lib','Library']]:[]],
   ['🤝 Parent council',u.pcadmin?[['pc','PC roster'],['pcm','PC members'],['pcd','📊 Volunteer overview']]:[]],
   ['⚙️ Admin',u.admin?[['people','👥 People'],['stud','🎒 Students'],['cls','🏫 Classes'],['msg','💬 Messages']]:[]],
-  ['👤 Me',[['avail','🙋 My availability']].concat(u.parent?[['kids','👨‍👩‍👧 My children']]:[]).concat([['vol','🤲 Saturday helpers']])]]}
+  ['👤 Me',[['avail','🙋 Teaching availability']].concat(u.parent?[['kids','👨‍👩‍👧 My children']]:[]).concat([['vol','🤲 Saturday helpers']])]]}
  G=G.filter(function(g){return g[1].length});var lab={};G.forEach(function(g){g[1].forEach(function(x){lab[x[0]]=x[1]})});
  S.G=G;bnav(G);
  $('nav').style.display='flex';$('nav').innerHTML=G.map(function(g,i){var on=g[1].some(function(x){return x[0]===S.view});
@@ -201,7 +201,7 @@ function syear(d){var y=+d.slice(0,4),m=+d.slice(5,7),s=m>=9?y:y-1;return s+'-'+
 function noteOf(d){return (S.data.notes||{})[d]||''}
 function dateSel(){var g={};S.data.dates.forEach(function(d){(g[syear(d)]=g[syear(d)]||[]).push(d)});
  return '<select onchange="load(this.value)">'+Object.keys(g).sort().map(function(y){return '<optgroup label="School year '+y+'">'+g[y].map(function(d){return '<option value="'+d+'"'+(d===S.date?' selected':'')+'>'+fmt(d)+(noteOf(d)?' – '+esc(noteOf(d)):'')+'</option>'}).join('')+'</optgroup>'}).join('')+'</select>'}
-function render(){({home:vHome,avail:vAvail,mark:vMark,dash:vDash,plan:vPlan,agrid:vGrid,msg:vMsg,people:vPeople,stud:vStud,tdash:vTDash,cls:vCls,cal:vCal,pc:vPC,pcm:vPCM,hw:vHW,hwc:vHWC,kids:vKids,vol:vVol,pcd:vPCD,pcal:vPCal,late:vLate,lib:vLib})[S.view]()}
+function render(){({home:vHome,avail:vAvail,mark:vMark,dash:vDash,plan:vPlan,agrid:vGrid,msg:vMsg,people:vPeople,stud:vStud,tdash:vTDash,cls:vCls,cal:vCal,pc:vPC,pcm:vPCM,hw:vHW,hwc:vHWC,kids:vKids,vol:vVol,aduty:vADuty,pcd:vPCD,pcal:vPCal,late:vLate,lib:vLib})[S.view]()}
 
 /* ---------- teacher home ---------- */
 function statLine(s){var t=s.stats;if(!t)return '';var ch=function(txt,bg,fg){return '<span style="display:inline-block;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:600;background:'+bg+';color:'+fg+';margin:6px 6px 0 0">'+txt+'</span>'};
@@ -214,7 +214,7 @@ function vHome(){var d=S.data, my=d.mySessions;
  var h='<div class="card"><div class="row" style="justify-content:space-between"><div><h2 style="margin:0">Vanakkam '+esc(d.user.name)+' 🙏</h2><div class="muted">'+(d.user.admin?'Admin view: all classes':'Your classes for the selected Saturday')+'</div>'+(noteOf(S.date)?'<div class="pill L" style="margin-top:6px">📅 '+esc(noteOf(S.date))+'</div>':'')+'</div>'+dateSel()+'</div></div>';
  h+=adminDutyCard()+pcCard();
  var fx=d.myFixed||[],av=(d.myAvailability||{})[S.date];
- if(!d.user.admin&&!av&&(my.length||fx.length))h+='<div class="card" style="background:#FFF6DD"><b>⏳ Please mark your availability for '+fmt(S.date)+'.</b><div class="muted">Until Thursday 18:00 you are counted as coming. After that, classes without an answer go to the admins.</div><button class="btn sec sm" style="margin-top:8px" onclick="go(\'avail\')">Mark availability</button></div>';
+ if(!d.user.admin&&!av&&(my.length||fx.length))h+='<div class="card" style="background:#FFF6DD"><b>⏳ Please mark your teaching availability for '+fmt(S.date)+'.</b><div class="muted">Until Thursday 18:00 you are counted as coming. After that, classes without an answer go to the admins.</div><button class="btn sec sm" style="margin-top:8px" onclick="go(\'avail\')">Mark availability</button></div>';
  if(!my.length&&!fx.length)h+='<div class="card muted">No class assigned to you on '+fmt(S.date)+'.</div>';
  fx.forEach(function(f){h+='<div class="card sess" style="opacity:.85;background:#F4F5FA"><div class="muted">'+fmt(S.date)+' · view only</div><h3 style="margin:4px 0">'+esc(f.classes.join(' + '))+'</h3><div class="muted">'+(f.myStatus==='Not available'?'🚫 You are not available this Saturday.':'🚫 You are not teaching this class this Saturday.')+'</div><div class="muted" style="margin-top:4px">'+(f.teachers.length?'Taught by: '+esc(f.teachers.join(', ')):'⚠️ Waiting for an admin to arrange cover')+'</div></div>'});
  my.forEach(function(s){var comb=s.classes.length>1;h+='<div class="card sess today"><div class="muted">'+fmt(S.date)+(s.room?' · '+esc(s.room):'')+'</div><h3 style="margin:4px 0">'+s.classes.join(' + ')+' '+(comb?'<span class="pill comb">Combined</span>':'')+(s.mode==='Online'?' <span class="pill O">Online</span>':'')+'</h3>'+
@@ -355,12 +355,16 @@ function lateMarkP(id){var s=S.late.students.filter(function(x){return x.id===id
 function lateUndoP(id){call('lateUndo',S.token,S.late.date,id).then(function(r){S.late=r;drawLate();toast('Late mark removed')})}
 
 /* ---------- my availability (M2) ---------- */
-function vAvail(){var d=S.data,today=new Date().toISOString().slice(0,10),h='<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">My availability</h2><label class="muted"><input type="checkbox" '+(S.showPast?'checked':'')+' onchange="S.showPast=this.checked;vAvail()"> Show past Saturdays</label></div><p class="muted">Please update by Wednesday for the coming Saturday.'+(d.user.admin?' <b>🛡️ On duty</b> = you are the P&O admin on duty that Saturday (separate from teaching).':'')+'</p><table>';
+function vAvail(){var d=S.data,today=new Date().toISOString().slice(0,10),h='<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">🙋 Teaching availability</h2><label class="muted"><input type="checkbox" '+(S.showPast?'checked':'')+' onchange="S.showPast=this.checked;vAvail()"> Show past Saturdays</label></div><p class="muted"><b>Can you teach on these Saturdays?</b> Please answer by Thursday 18:00 for the coming Saturday – after that, classes without an answer go to the admins.'+(d.user.admin?' (Admin duty is separate: 🗓 Planning → 🛡️ Admin duty.)':'')+'</p><table>';
  d.dates.filter(function(x){return S.showPast||x>=today}).forEach(function(x){var v=d.myAvailability[x]||'',past=x<today;
-  h+='<tr'+(past?' style="opacity:.6"':'')+'><td class="nw">'+fmt(x)+(noteOf(x)?'<div class="muted">📅 '+esc(noteOf(x))+'</div>':'')+(past?'<div class="muted">past</div>':'')+'</td><td>'+(past?(v?'<span class="chip on">'+esc(v)+'</span>':'<span class="muted">no answer</span>'):['Available','Not available','Online only'].map(function(k){return '<span class="chip'+(v===k?' on':'')+'" onclick="setAv(\''+x+'\',\''+k+'\')">'+k+'</span>'}).join(''))+'</td>'+(d.user.admin?'<td class="nw">'+(function(){var on=(d.myAdminDuty||[]).indexOf(x)>=0;return past?(on?'<span class="chip on">🛡️ On duty</span>':''):'<span class="chip'+(on?' on':'')+'" onclick="setAD(\''+x+'\','+(!on)+')">🛡️ '+(on?'On duty ✓':'On duty')+'</span>'})()+'</td>':'')+'</tr>'});
+  h+='<tr'+(past?' style="opacity:.6"':'')+'><td class="nw">'+fmt(x)+(noteOf(x)?'<div class="muted">📅 '+esc(noteOf(x))+'</div>':'')+(past?'<div class="muted">past</div>':'')+'</td><td>'+(past?(v?'<span class="chip on">'+(AVL[v]||esc(v))+'</span>':'<span class="muted">no answer</span>'):['Available','Not available','Online only'].map(function(k){return '<span class="chip'+(v===k?' on':'')+'" onclick="setAv(\''+x+'\',\''+k+'\')">'+AVL[k]+'</span>'}).join(''))+'</td></tr>'});
  $('app').innerHTML=h+'</table></div>'}
-function setAD(d,on){var m=S.data.myAdminDuty=S.data.myAdminDuty||[],i=m.indexOf(d);if(on&&i<0)m.push(d);if(!on&&i>=0)m.splice(i,1);vAvail();
- call('setAdminDuty',S.token,d,on).then(function(r){S.data.myAdminDuty=r.mine;if(d===S.date)S.data.adminDuty=r.adminDuty;toast(on?'🛡️ You are on duty '+fmt(d):'Removed from duty '+fmt(d))})}
+var AVL={'Available':'✅ I can teach','Not available':'❌ I can\'t teach','Online only':'💻 Online only'};
+/* ---------- Admin duty roster (admins) ---------- */
+function vADuty(){$('app').innerHTML='<div class="spin">Loading…</div>';call('adminDutyRoster',S.token).then(function(r){S.adr=r;drawADuty()})}
+function drawADuty(){var h='<div class="card"><h2 style="margin:0">🛡️ Admin duty</h2><p class="muted">Which admin is the contact person on site each Saturday. Take any Saturday you can – more than one admin per Saturday is fine. Teachers and parents see the admins on duty for the coming Saturday, with a WhatsApp button.</p></div><div class="card"><table><tr><th>Saturday</th><th>Admin on duty</th><th></th></tr>'+
+ S.adr.map(function(x){return '<tr><td class="nw">'+fmt(x.date)+(x.note?'<div class="muted" style="font-size:12px">📅 '+esc(x.note)+'</div>':'')+'</td><td>'+(x.admins.length?x.admins.map(esc).join(', '):'<span class="pill A">⚠️ nobody yet</span>')+'</td><td class="nw">'+(x.mine?'<button class="btn sec sm" onclick="setAD(\''+x.date+'\',false)">✕ Remove me</button>':'<button class="btn sm" onclick="setAD(\''+x.date+'\',true)">🛡️ I\'ll take it</button>')+'</td></tr>'}).join('')+'</table></div>';$('app').innerHTML=h}
+function setAD(d,on){var m=S.data.myAdminDuty=S.data.myAdminDuty||[],i=m.indexOf(d);if(on&&i<0)m.push(d);if(!on&&i>=0)m.splice(i,1);call('setAdminDuty',S.token,d,on).then(function(r){S.data.myAdminDuty=r.mine;if(d===S.date)S.data.adminDuty=r.adminDuty;toast(on?'🛡️ You are on duty '+fmt(d):'Removed from duty '+fmt(d));if(S.view==='aduty')vADuty()})}
 function setAv(d,k){S.data.myAvailability[d]=k;vAvail();call('setAvailability',S.token,d,k).then(function(){toast('Saved')})}
 
 /* ---------- dashboard (M6) ---------- */
@@ -611,7 +615,7 @@ var DICON={'Tea':'☕','Snacks':'🍪','Other help':'🤲','Tea & snacks':'☕',
 /* ---------- P&O admin on duty (own card, outside Parent Council) ---------- */
 function waBtn(n){return n?' <a href="https://wa.me/'+esc(n)+'" target="_blank" rel="noopener" style="display:inline-block;margin-left:6px;padding:3px 10px;border-radius:999px;background:#25D366;color:#fff;text-decoration:none;font-size:13px;font-weight:600;white-space:nowrap">💬 WhatsApp</a>':''}
 function adminDutyCard(){var d=S.data,l=d.adminDuty||[],staff=!d.user.parentOnly;if(!l.length&&!staff)return '';
- return '<div class="card" style="border-left:4px solid var(--b)"><h3 style="margin:0 0 6px">🛡️ P&O admin on duty – '+fmt(S.date)+'</h3>'+(l.length?l.map(function(a){return '<div style="margin:6px 0"><b>'+esc(a.name)+'</b>'+waBtn(a.wa)+'</div>'}).join(''):'<p class="muted" style="margin:0">⚠️ No admin on duty yet'+(d.user.admin?' – tick "🛡️ On duty" in <a href="#" onclick="go(\'avail\');return false">My availability</a>.':'.')+'</p>')+'</div>'}
+ return '<div class="card" style="border-left:4px solid var(--b)"><h3 style="margin:0 0 6px">🛡️ P&O admin on duty – '+fmt(S.date)+'</h3>'+(l.length?l.map(function(a){return '<div style="margin:6px 0"><b>'+esc(a.name)+'</b>'+waBtn(a.wa)+'</div>'}).join(''):'<p class="muted" style="margin:0">⚠️ No admin on duty yet'+(d.user.admin?' – take it in <a href="#" onclick="go(\'aduty\');return false">Planning → Admin duty</a>.':'.')+'</p>')+'</div>'}
 function telA(p){return p&&p.phone?' <a href="tel:'+esc(String(p.phone).replace(/[^\d+]/g,''))+'" style="color:var(--b);text-decoration:none;white-space:nowrap">📞 '+esc(p.phone)+'</a>':''}
 function pcCard(){var d=S.data,l=d.pcToday||[],mine=d.pcMine||[];if(!l.length&&!mine.length)return '';var any=l.some(function(x){return x.primary||x.secondary});
  var h='<div class="card"><h3 style="margin:0 0 6px">👥 Parent Council – '+fmt(S.date)+'</h3>';
