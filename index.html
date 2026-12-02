@@ -111,7 +111,7 @@ var API='https://script.google.com/macros/s/AKfycbxrtkWhOQTYI-thGRNXwqI5iRluEbP8
 function call0(fn){var args=[].slice.call(arguments,1);return fetch(API,{method:'POST',body:JSON.stringify({fn:fn,args:args})})
  .then(function(r){return r.json()},function(){toast('⚠️ No internet connection');throw new Error('offline')})
  .then(function(r){if(r.ok)return r.data;var m=r.error||'Error';if(m.indexOf('LOGIN')>=0){S.token='';S.data=null;localStorage.removeItem('erhts_tok');localStorage.removeItem('erhts_boot');showLogin();}else{toast('⚠️ '+m);}throw new Error(m)})}
-var WR=['volSignup','volCancel','saveAttendance','reportAbsence','cancelAbsence','setAvailability','savePlan','savePerson','saveClass','deleteClass','setStudentActive','setStudentClass','saveStudentParents','saveCalendarDates','deleteCalendarDate','savePCMember','saveDuty','saveRosterDay','hwSave','hwDelete','hwMark','lateMark','lateUndo','libIssue','libReturn','libAddBooks','libSetStatus'];
+var WR=['saveMyProfile','saveFamily','volSignup','volCancel','saveAttendance','reportAbsence','cancelAbsence','setAvailability','savePlan','savePerson','saveClass','deleteClass','setStudentActive','setStudentClass','saveStudentParents','saveCalendarDates','deleteCalendarDate','savePCMember','saveDuty','saveRosterDay','hwSave','hwDelete','hwMark','lateMark','lateUndo','libIssue','libReturn','libAddBooks','libSetStatus'];
 var BZ={n:0,w:0,fl:{},slow:null},CALLQ=false,LASTBTN=null;
 document.addEventListener('click',function(e){var b=e.target&&e.target.closest?e.target.closest('button'):null;LASTBTN=b?{el:b,t:Date.now()}:null},true);
 function busyShow(){var tb=$('topbar'),bz=$('busy');if(!tb)return;tb.style.display=BZ.n?'block':'none';
@@ -169,7 +169,7 @@ function load(date){flushAS();var key='erhts_boot';
   if(!d.user.admin)d.mySessions.slice(0,3).forEach(function(s){call('getRoster',S.token,d.date,s.id).then(function(r){S.rost[s.id]=r},function(){})})})}
 function fixView(d){if(d.user.parentOnly&&['kids','pcal'].indexOf(S.view)<0)S.view='kids'}
 function nav(){var u=S.data.user,G;
- if(u.parentOnly)G=[['👨‍👩‍👧 My children',[['kids','My children']]],['🙋 Help',[['vol','Saturday helpers']]],['📅 Calendar',[['pcal','School calendar']]]];
+ if(u.parentOnly)G=[['👨‍👩‍👧 My children',[['kids','My children']]],['🙋 Help',[['vol','Saturday helpers']]],['📅 Calendar',[['pcal','School calendar']]],['👤 Me',[['prof','My profile']]]];
  else{G=[['🏠 Home',[['home','My classes']]],
   ['⏰ Late',u.canLate?[['late','Late arrivals']]:[]],
   ['📊 Reports',[['tdash','📈 My dashboard']].concat(u.admin?[['dash','🏫 School dashboard']]:[])],
@@ -177,7 +177,7 @@ function nav(){var u=S.data.user,G;
   ['📚 Library',u.canLib?[['lib','Library']]:[]],
   ['🤝 Parent council',u.pcadmin?[['pc','PC roster'],['pcm','PC members'],['pcd','📊 Volunteer overview']]:[]],
   ['⚙️ Admin',u.admin?[['people','👥 People'],['stud','🎒 Students'],['cls','🏫 Classes'],['msg','💬 Messages']]:[]],
-  ['👤 Me',[['avail','🙋 Teaching availability']].concat(u.parent?[['kids','👨‍👩‍👧 My children']]:[]).concat([['vol','🤲 Saturday helpers']])]]}
+  ['👤 Me',((u.roles||[]).indexOf('teacher')>=0?[['avail','🙋 Teaching availability']]:[]).concat(u.admin?[['aduty','🛡️ Admin duty']]:[]).concat(u.parent?[['kids','👨‍👩‍👧 My children']]:[]).concat([['vol','🤲 Saturday helpers'],['prof','👤 My profile']])]]}
  G=G.filter(function(g){return g[1].length});var lab={};G.forEach(function(g){g[1].forEach(function(x){lab[x[0]]=x[1]})});
  S.G=G;bnav(G);
  $('nav').style.display='flex';$('nav').innerHTML=G.map(function(g,i){var on=g[1].some(function(x){return x[0]===S.view});
@@ -201,7 +201,7 @@ function syear(d){var y=+d.slice(0,4),m=+d.slice(5,7),s=m>=9?y:y-1;return s+'-'+
 function noteOf(d){return (S.data.notes||{})[d]||''}
 function dateSel(){var g={};S.data.dates.forEach(function(d){(g[syear(d)]=g[syear(d)]||[]).push(d)});
  return '<select onchange="load(this.value)">'+Object.keys(g).sort().map(function(y){return '<optgroup label="School year '+y+'">'+g[y].map(function(d){return '<option value="'+d+'"'+(d===S.date?' selected':'')+'>'+fmt(d)+(noteOf(d)?' – '+esc(noteOf(d)):'')+'</option>'}).join('')+'</optgroup>'}).join('')+'</select>'}
-function render(){({home:vHome,avail:vAvail,mark:vMark,dash:vDash,plan:vPlan,agrid:vGrid,msg:vMsg,people:vPeople,stud:vStud,tdash:vTDash,cls:vCls,cal:vCal,pc:vPC,pcm:vPCM,hw:vHW,hwc:vHWC,kids:vKids,vol:vVol,aduty:vADuty,pcd:vPCD,pcal:vPCal,late:vLate,lib:vLib})[S.view]()}
+function render(){({home:vHome,avail:vAvail,mark:vMark,dash:vDash,plan:vPlan,agrid:vGrid,msg:vMsg,people:vPeople,stud:vStud,tdash:vTDash,cls:vCls,cal:vCal,pc:vPC,pcm:vPCM,hw:vHW,hwc:vHWC,kids:vKids,vol:vVol,aduty:vADuty,prof:vProf,pcd:vPCD,pcal:vPCal,late:vLate,lib:vLib})[S.view]()}
 
 /* ---------- teacher home ---------- */
 function statLine(s){var t=s.stats;if(!t)return '';var ch=function(txt,bg,fg){return '<span style="display:inline-block;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:600;background:'+bg+';color:'+fg+';margin:6px 6px 0 0">'+txt+'</span>'};
@@ -360,6 +360,24 @@ function vAvail(){var d=S.data,today=new Date().toISOString().slice(0,10),h='<di
   h+='<tr'+(past?' style="opacity:.6"':'')+'><td class="nw">'+fmt(x)+(noteOf(x)?'<div class="muted">📅 '+esc(noteOf(x))+'</div>':'')+(past?'<div class="muted">past</div>':'')+'</td><td>'+(past?(v?'<span class="chip on">'+(AVL[v]||esc(v))+'</span>':'<span class="muted">no answer</span>'):['Available','Not available','Online only'].map(function(k){return '<span class="chip'+(v===k?' on':'')+'" onclick="setAv(\''+x+'\',\''+k+'\')">'+AVL[k]+'</span>'}).join(''))+'</td></tr>'});
  $('app').innerHTML=h+'</table></div>'}
 var AVL={'Available':'✅ I can teach','Not available':'❌ I can\'t teach','Online only':'💻 Online only'};
+/* ---------- My profile (everyone) ---------- */
+function vProf(){$('app').innerHTML='<div class="spin">Loading…</div>';call('myProfile',S.token).then(function(r){S.prof=r;drawProf()})}
+function pInp(id,val,ph,ro){return '<input id="'+id+'" value="'+esc(val||'')+'" placeholder="'+esc(ph||'')+'"'+(ro?' readonly':'')+' style="width:100%'+(ro?';background:var(--bg);color:var(--mu)':'')+'">'}
+function drawProf(){var r=S.prof,h='<div class="card"><h2 style="margin:0">👤 My profile</h2><div class="muted">Logged in as <b>'+esc(r.email)+'</b>. Your email is your login – to change it, please contact an admin.</div></div>';
+ if(r.staff){var s=r.staff;h+='<div class="card"><h3 style="margin-top:0">🧑‍🏫 Me as '+esc(s.roles||'staff')+'</h3><div class="row" style="gap:10px"><label class="muted" style="flex:1;min-width:200px">Name<br>'+pInp('mpn',s.name,'Your name')+'</label><label class="muted" style="flex:1;min-width:200px">WhatsApp number<br>'+pInp('mpw',s.phone,s.phoneAuto?'now used: '+s.phoneAuto:'+49 151 …')+'</label></div>'+
+  '<div class="muted" style="font-size:13px;margin-top:6px">Email: '+esc(s.email)+(s.classes?' · Classes: '+esc(s.classes):'')+' <span style="font-size:11px">(changed by admins only)</span></div><button class="btn" style="margin-top:10px" onclick="saveMyP()">💾 Save</button></div>'}
+ r.families.forEach(function(f,i){var P=function(k,lab){var x=f[k],me=f.me===k,e=x.email;return '<div style="flex:1;min-width:240px;border:1px solid var(--ln);border-radius:12px;padding:10px"><b>'+lab+(me?' <span class="pill P" style="font-size:11px">you</span>':'')+'</b>'+
+   '<label class="muted" style="display:block;margin-top:6px">Name<br>'+pInp('fn'+k[0]+i,x.name,'Name')+'</label><label class="muted" style="display:block;margin-top:6px">WhatsApp<br>'+pInp('fw'+k[0]+i,x.phone,'+49 151 …')+'</label>'+
+   '<label class="muted" style="display:block;margin-top:6px">Email (login)<br>'+(e?pInp('fe'+k[0]+i,e,'',true)+'<span style="font-size:11px">To change it, please contact the school.</span>':pInp('fe'+k[0]+i,'','name@gmail.com')+'<span style="font-size:11px">Gmail only – gives this parent access to the app.</span>')+'</label></div>'};
+  h+='<div class="card"><h3 style="margin-top:0">👨‍👩‍👧 Parents of '+f.kids.map(function(k){return esc(k.name)+' <span class="muted" style="font-weight:400">('+esc(k.cls)+')</span>'}).join(', ')+'</h3><div class="muted" style="font-size:13px;margin-bottom:8px">You can update both parents. Changes apply to all children listed here.</div><div class="row" style="gap:10px;align-items:stretch">'+P('mother','👩 Mother')+P('father','👨 Father')+'</div><button class="btn" style="margin-top:10px" onclick="saveFam('+i+')">💾 Save parents</button></div>'});
+ if(!r.staff&&!r.families.length)h+='<div class="card muted">Nothing to edit.</div>';
+ $('app').innerHTML=h}
+function saveMyP(){call('saveMyProfile',S.token,{name:$('mpn').value,phone:$('mpw').value}).then(function(r){S.prof=r;drawProf();toast('✅ Profile saved')})}
+function saveFam(i){var f=S.prof.families[i],g=function(id){return $(id).value.trim()};
+ var d={mName:g('fnm'+i),mPhone:g('fwm'+i),mEmail:g('fem'+i),fName:g('fnf'+i),fPhone:g('fwf'+i),fEmail:g('fef'+i)};
+ var adds=[];if(!f.mother.email&&d.mEmail)adds.push(d.mEmail);if(!f.father.email&&d.fEmail)adds.push(d.fEmail);
+ if(adds.length&&!window.confirm(adds.join(' and ')+' will be able to log in and see '+f.kids.map(function(k){return k.name}).join(', ')+'. Continue?'))return;
+ call('saveFamily',S.token,f.ids,d).then(function(r){S.prof=r;drawProf();toast('✅ Parents saved')})}
 /* ---------- Admin duty roster (admins) ---------- */
 function vADuty(){$('app').innerHTML='<div class="spin">Loading…</div>';call('adminDutyRoster',S.token).then(function(r){S.adr=r;drawADuty()})}
 function drawADuty(){var h='<div class="card"><h2 style="margin:0">🛡️ Admin duty</h2><p class="muted">Which admin is the contact person on site each Saturday. Take any Saturday you can – more than one admin per Saturday is fine. Teachers and parents see the admins on duty for the coming Saturday, with a WhatsApp button.</p></div><div class="card"><table><tr><th>Saturday</th><th>Admin on duty</th><th></th></tr>'+
