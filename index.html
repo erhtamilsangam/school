@@ -209,6 +209,7 @@ function statLine(s){var t=s.stats;if(!t)return '';var ch=function(txt,bg,fg){re
  h+=t.reported?ch('🙋 '+t.reported+' absence'+(t.reported>1?'s':'')+' reported by parents','#FDF1EF','#A8281B'):ch('🙋 No absences reported','#E8F6EE','#1E7F4F');
  if(t.marked)h+=ch('✅ Marked '+t.marked+'/'+t.total+': '+t.present+' present · '+t.absent+' absent','#E8F6EE','#1E7F4F');else h+=ch('⏳ Not marked yet','#FFF6DD','#8A6100');
  if(t.late)h+=ch('⏰ '+t.late+' late','#FDEBD0','#A04000');
+ if(t.books)h+=ch('📚 '+t.books+' book'+(t.books>1?'s':'')+' out','#EEF0F8','#2B3990');
  return h+'</div>'}
 function vHome(){var d=S.data, my=d.mySessions;
  var h='<div class="card"><div class="row" style="justify-content:space-between"><div><h2 style="margin:0">Vanakkam '+esc(d.user.name)+' 🙏</h2><div class="muted">'+(d.user.admin?'Admin view: all classes':'Your classes for the selected Saturday')+'</div>'+(noteOf(S.date)?'<div class="pill L" style="margin-top:6px">📅 '+esc(noteOf(S.date))+'</div>':'')+'</div>'+dateSel()+'</div></div>';
@@ -227,11 +228,15 @@ function openMark(sid){flushAS();S.asSt='';S.asMsg='';S.sid=sid;S.view='mark';na
  var use=function(r){r.students.forEach(function(s){if(s.status==='L')s.status='P';if(!s.status&&s.late)s.status='P';else if(!s.status&&s.reported)s.status='AI'});S.roster=r;vMark()};
  if(pre){use(JSON.parse(JSON.stringify(pre)));return}
  $('app').innerHTML='<div class="spin">Loading class list…</div>';call('getRoster',S.token,S.date,sid).then(use)}
+/* library books a student currently has (shown on the attendance sheet) */
+function bookTitle(t){return String(t||'').replace(/^ERHTS Tamil School\s*-\s*level\s*-\s*/i,'').replace(/\s*Copy No-0*(\d+)/i,', Copy $1')}
+function bookLines(b){if(!b||!b.length)return '';var lim=new Date(Date.now()-92*864e5).toISOString().slice(0,10);
+ return b.map(function(k){var old=k.since&&k.since<lim;return '<div style="font-size:12px;margin-top:3px;color:'+(old?'#A04000':'var(--mu)')+'">📚 <b>'+esc(k.id)+'</b> · '+esc(bookTitle(k.title))+(k.since?' · since '+fmt(k.since).replace(/^\w+,\s*/,'').replace(/ \d{4}$/,''):'')+(old?' ⚠️ over 3 months':'')+'</div>'}).join('')}
 function vMark(){var r=S.roster;if(!r)return go('home');var s=r.session,groups={};r.students.forEach(function(x){(groups[x.cls]=groups[x.cls]||[]).push(x)});
  var h='<div class="card"><button class="btn sec sm" onclick="go(\'home\')">← Back</button><h2 style="margin:10px 0 2px">'+s.classes.join(' + ')+(s.classes.length>1?' <span class="pill comb">Combined</span>':'')+'</h2><div class="muted">'+fmt(S.date)+' · '+r.students.length+' students</div>'+
  '<div class="row" style="margin-top:10px"><button class="btn gold" onclick="allPresent()">✅ Mark all present</button><span class="muted">then tap only the exceptions</span></div></div>'+asBar()+'<div class="card">';
  Object.keys(groups).forEach(function(c){h+='<div class="grp">'+c+' · '+groups[c].length+'</div>';groups[c].forEach(function(x){
-  h+='<div class="stu"><div><div class="nm">'+esc(x.name)+flg(x.flags)+'</div>'+(x.late?'<div><span class="lt">⏰ arrived '+esc(x.late)+'</span></div>':'')+(x.reported?'<div class="rp">Absence reported: '+esc(x.reported)+'</div>':'')+'</div><div class="seg">'+['P','O','A','AI'].map(function(k){return '<button title="'+STATUS[k]+'" class="'+k+(x.status===k?' sel':'')+'" onclick="setSt(\''+x.id+'\',\''+k+'\')">'+(k==='AI'?'A·i':k)+'</button>'}).join('')+'<button title="Late arrival" class="L'+(x.late?' sel':'')+'" style="margin-left:6px" onclick="markLateT(\''+x.id+'\')">⏰</button></div></div>'})});
+  h+='<div class="stu"><div><div class="nm">'+esc(x.name)+flg(x.flags)+'</div>'+(x.late?'<div><span class="lt">⏰ arrived '+esc(x.late)+'</span></div>':'')+(x.reported?'<div class="rp">Absence reported: '+esc(x.reported)+'</div>':'')+bookLines(x.books)+'</div><div class="seg">'+['P','O','A','AI'].map(function(k){return '<button title="'+STATUS[k]+'" class="'+k+(x.status===k?' sel':'')+'" onclick="setSt(\''+x.id+'\',\''+k+'\')">'+(k==='AI'?'A·i':k)+'</button>'}).join('')+'<button title="Late arrival" class="L'+(x.late?' sel':'')+'" style="margin-left:6px" onclick="markLateT(\''+x.id+'\')">⏰</button></div></div>'})});
  var c=function(k){return r.students.filter(function(x){return x.status===k}).length};
  h+='<p class="muted" style="margin-top:12px">Present '+(c('P')+c('L')+c('O'))+' · Absent '+(c('A')+c('AI'))+' · Late '+r.students.filter(function(x){return x.late}).length+' · Not marked '+r.students.filter(function(x){return !x.status}).length+'</p><p class="muted">P = present · O = online · A = absent · A·i = absent, informed · ⏰ = late arrival (saved with the time; PC members can also mark it at the entrance)</p>'+flgLegend()+'</div>';
  $('app').innerHTML=h}
