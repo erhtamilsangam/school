@@ -391,6 +391,8 @@ function setAD(d,on){var m=S.data.myAdminDuty=S.data.myAdminDuty||[],i=m.indexOf
 function setAv(d,k){S.data.myAvailability[d]=k;vAvail();call('setAvailability',S.token,d,k).then(function(){toast('Saved')})}
 
 /* ---------- dashboard (M6) ---------- */
+function tdTabs(){return '<div class="row" style="gap:6px;margin-top:8px"><span class="chip'+(S.tdMode!=='period'?' on':'')+'" onclick="S.tdMode=\'year\';vTDash()">📊 This school year</span><span class="chip'+(S.tdMode==='period'?' on':'')+'" onclick="S.tdMode=\'period\';vTDash()">📈 Choose dates (from – to)</span></div>'}
+function perHdr(){return S.view==='tdash'?'<h2 style="margin:0">My dashboard</h2>'+tdTabs():'<h2 style="margin:0">Dashboard</h2>'+dashTabs()}
 function dashTabs(){return '<div class="row" style="gap:6px;margin-top:8px"><span class="chip'+(S.dMode!=='period'?' on':'')+'" onclick="S.dMode=\'day\';vDash()">📅 One Saturday</span><span class="chip'+(S.dMode==='period'?' on':'')+'" onclick="S.dMode=\'period\';vDash()">📈 Period (from – to)</span></div>'}
 function todayS(){return new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10)}
 function lastPast(){var t=todayS(),p=(S.data.dates||[]).filter(function(d){return d<=t}).sort();return p[p.length-1]||S.date}
@@ -406,7 +408,7 @@ function vDash(){if(S.dMode==='period')return vPeriod();var dd=S.date>todayS()?l
  $('app').innerHTML=h})}
 /* ---------- period report (from – to) ---------- */
 function syStart(){var t=todayS(),y=+t.slice(0,4),m=+t.slice(5,7);return (m>=9?y:y-1)+'-09-01'}
-function vPeriod(){var P=S.per=S.per||{from:syStart(),to:todayS(),cls:''};$('app').innerHTML='<div class="card"><h2 style="margin:0">Dashboard</h2>'+dashTabs()+'</div><div class="spin">Loading report…</div>';
+function vPeriod(){var o=S.view==='tdash'?'t':'a';if(S.perOwner!==o){S.per=null;S.perOwner=o}var P=S.per=S.per||{from:syStart(),to:todayS(),cls:''};$('app').innerHTML='<div class="card">'+perHdr()+'</div><div class="spin">Loading report…</div>';
  call('attReport',S.token,P.from,P.to,P.cls).then(function(r){S.rep=r;drawPeriod()})}
 function perSet(f,t){S.per.from=f;S.per.to=t;vPeriod()}
 function perQuick(k){var t=todayS(),ds=(S.data.dates||[]).filter(function(d){return d<=t}).sort();
@@ -426,11 +428,11 @@ function lineChart(pts){var W=640,H=200,L=34,B=28,T=12,R=10,n=pts.length;if(!n)r
  return '<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto">'+g+'</svg>'}
 function barRows(list){return list.map(function(c){var w=c.pct==null?0:c.pct;return '<div style="display:flex;align-items:center;gap:8px;margin:5px 0"><div style="width:96px;font-size:13px" class="nw">'+esc(c.cls)+'</div><div style="flex:1;background:var(--bg);border-radius:6px;height:16px;position:relative"><div style="width:'+w+'%;height:16px;border-radius:6px;background:'+pcCol(c.pct)+'"></div></div><div style="width:52px;text-align:right;font-weight:600;font-size:13px">'+pc(c.pct)+'</div></div>'}).join('')}
 function drawPeriod(){var r=S.rep,P=S.per,t=r.totals,sk=S.perSort||'pct';
- var h='<div class="card no-print"><h2 style="margin:0">Dashboard</h2>'+dashTabs()+
-  '<div class="row" style="margin-top:10px;gap:8px;align-items:flex-end"><label class="muted">From<br><input type="date" id="pf" value="'+P.from+'"></label><label class="muted">To<br><input type="date" id="pt" value="'+P.to+'"></label><label class="muted">Class<br><select id="pcl"><option value="">All classes</option>'+r.classes.map(function(c){return '<option'+(c===P.cls?' selected':'')+'>'+esc(c)+'</option>'}).join('')+'</select></label><button class="btn" onclick="S.per={from:$(\'pf\').value,to:$(\'pt\').value,cls:$(\'pcl\').value};vPeriod()">Show</button></div>'+
+ var h='<div class="card no-print">'+perHdr()+
+  '<div class="row" style="margin-top:10px;gap:8px;align-items:flex-end"><label class="muted">From<br><input type="date" id="pf" value="'+P.from+'"></label><label class="muted">To<br><input type="date" id="pt" value="'+P.to+'"></label><label class="muted">Class<br><select id="pcl"><option value="">'+(S.view==='tdash'?'All my classes':'All classes')+'</option>'+r.classes.map(function(c){return '<option'+(c===P.cls?' selected':'')+'>'+esc(c)+'</option>'}).join('')+'</select></label><button class="btn" onclick="S.per={from:$(\'pf\').value,to:$(\'pt\').value,cls:$(\'pcl\').value};vPeriod()">Show</button></div>'+
   '<div style="margin-top:8px">'+[['year','This school year'],['last4','Last 4 Saturdays'],['month','This month'],['lastmonth','Last month']].map(function(q){return '<span class="chip" onclick="perQuick(\''+q[0]+'\')">'+q[1]+'</span>'}).join('')+'</div>'+
   '<div class="row" style="margin-top:8px;gap:8px"><button class="btn sec sm" onclick="perCSV()">⬇️ Download CSV</button><button class="btn sec sm" onclick="window.print()">🖨️ Print / PDF</button></div></div>';
- h+='<div class="card"><h3 style="margin:0">Attendance report '+fmt(r.from)+' – '+fmt(r.to)+(r.cls?' · '+esc(r.cls):' · all classes')+'</h3><div class="muted" style="font-size:12px">Includes attendance imported from Alora (19 Sep – 28 Nov). Classes count only Saturdays on which they were marked.</div></div>';
+ h+='<div class="card"><h3 style="margin:0">Attendance report '+fmt(r.from)+' – '+fmt(r.to)+(r.cls?' · '+esc(r.cls):S.view==='tdash'?' · my classes':' · all classes')+'</h3><div class="muted" style="font-size:12px">Includes attendance imported from Alora (19 Sep – 28 Nov). Classes count only Saturdays on which they were marked.</div></div>';
  h+='<div class="kpis">'+kp('Attendance',pc(t.pct),pcCol(t.pct))+kp('Saturdays marked',t.saturdays)+kp('Students',t.students)+kp('Present',t.p,'var(--ok)')+kp('Absent',t.a+t.ai+' <span class="muted">('+t.ai+' informed)</span>','var(--no)')+kp('Late',t.late,'var(--wa)')+'</div>';
  h+='<div class="card" style="margin-top:14px"><h3>📈 Attendance per Saturday</h3>'+lineChart(r.dates)+'<div class="muted" style="font-size:11px">– = no class marked that Saturday. Hover a dot for details.</div></div>';
  h+='<div class="row" style="align-items:stretch"><div class="card" style="flex:1;min-width:280px"><h3>📊 Attendance by class</h3>'+(r.perClass.length?barRows(r.perClass):'<p class="muted">No data.</p>')+'</div>'+
@@ -575,9 +577,9 @@ function confirmBox(t){return window.confirm(t)}
 function togStud(id,a){call('setStudentActive',S.token,id,a).then(function(){S.studs.forEach(function(s){if(s.id===id)s.active=a});drawStud();toast(a?'Activated':'Set inactive')})}
 
 /* ---------- teacher dashboard ---------- */
-function vTDash(){$('app').innerHTML='<div class="spin">Loading your dashboard…</div>';call('teacherDash',S.token).then(function(d){
+function vTDash(){if(S.tdMode==='period'){vPeriod();return}$('app').innerHTML='<div class="card"><h2 style="margin:0">My dashboard</h2>'+tdTabs()+'</div><div class="spin">Loading your dashboard…</div>';call('teacherDash',S.token).then(function(d){
  if(!d.classes.length){$('app').innerHTML='<div class="card muted">No class is linked to you yet. Please ask an admin.</div>';return}
- var h=d.myBooks&&d.myBooks.length?'<div class="card"><h3 style="margin-top:0">📚 My library books</h3>'+d.myBooks.map(function(b){return '<div><b>'+esc(b.id)+'</b> <span class="muted" style="font-size:12px">'+esc(String(b.title).replace('ERHTS Tamil School - level - ',''))+' · since '+fmt(b.since)+'</span></div>'}).join('')+'</div>':'';d.classes.forEach(function(c){
+ var h='<div class="card"><h2 style="margin:0">My dashboard</h2>'+tdTabs()+'</div>'+(d.myBooks&&d.myBooks.length?'<div class="card"><h3 style="margin-top:0">📚 My library books</h3>'+d.myBooks.map(function(b){return '<div><b>'+esc(b.id)+'</b> <span class="muted" style="font-size:12px">'+esc(String(b.title).replace('ERHTS Tamil School - level - ',''))+' · since '+fmt(b.since)+'</span></div>'}).join('')+'</div>':'');d.classes.forEach(function(c){
   var lowN=c.students.filter(function(s){return s.flags&&s.flags.low}).length,stN=c.students.filter(function(s){return s.flags&&s.flags.abs3}).length;
   h+='<div class="card"><h2 style="margin:0">'+esc(c.cls)+'</h2><div class="muted">'+c.count+' students · '+c.sessions+' Saturdays marked</div></div>';
   h+='<div class="kpis">'+kp('Average attendance',c.avg==null?'–':c.avg+'%','var(--ok)')+kp('Below 80%',lowN,lowN?'var(--no)':'')+kp('3+ absent, not informed',stN,stN?'var(--no)':'')+kp('Homework done',c.hw&&c.hw.marked?Math.round(c.hw.done*100/c.hw.marked)+'%':'–','var(--b)')+'</div>';
