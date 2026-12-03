@@ -171,7 +171,7 @@ function load(date){flushAS();var key='erhts_boot';
  if(!S.data)$('app').innerHTML='<div class="spin">Loading…</div>';
  return call('bootstrap',S.token,date||S.date).then(function(d){var first=!S.data||S.stale;S.data=d;S.date=d.date;S.stale=false;S.rost={};
   try{localStorage.setItem(key,JSON.stringify(d))}catch(e){}
-  $('hdr').style.display='flex';$('who').textContent=d.user.name;document.querySelector('header .s').textContent='School app · '+syear(d.date);if(location.hash.indexOf('#book=')===0&&d.user.canLib){S.libOpen=libCode(location.hash);history.replaceState(null,'',location.pathname);S.view='lib';first=true}fixView(d);nav();
+  $('hdr').style.display='flex';$('who').textContent=d.user.name;document.querySelector('header .s').textContent='School app · '+syear(d.date);if(location.hash.indexOf('#book=')===0&&d.user.canLib){S.libOpen=libCode(location.hash);history.replaceState(null,'',location.pathname);S.view='lib';first=true}setTimeout(loginConsent,400);fixView(d);nav();
   if(['home','avail','plan','people','kids'].indexOf(S.view)>=0||first&&S.view!=='mark')render();
   if(!d.user.admin&&d.user.consent)d.mySessions.slice(0,3).forEach(function(s){call('getRoster',S.token,d.date,s.id).then(function(r){S.rost[s.id]=r},function(){})})})}
 function fixView(d){if(d.user.parentOnly&&['kids','pcal'].indexOf(S.view)<0)S.view='kids'}
@@ -950,4 +950,7 @@ function fpMatch(){var ans=FPT.map(function(t,i){var c=document.querySelector('i
   C.sort(function(a,b){return (a.bad-b.bad)||(b.m-a.m)});var top=C.filter(function(c){return c.bad===0});
   out.innerHTML=(top.length?'<div style="font-weight:700;color:var(--ok);margin-bottom:6px">'+(top.length===1?'✅ One matching person':'⚠️ '+top.length+' possible matches – tick more items to narrow it down')+'</div>':'<div class="pill L">No exact match</div><p class="muted">Closest candidates (with differences) are shown below. The picture may be from an older version of the app, or an item was misread.</p>')+
    '<table><tr><th>Person</th><th>Day</th><th>Match</th><th></th></tr>'+(top.length?top:C).slice(0,6).map(function(c){return '<tr><td><b>'+esc(c.name)+'</b><div class="muted" style="font-size:11px">'+esc(c.email)+'</div></td><td class="nw">'+esc(fmt(c.day))+'</td><td>'+c.m+' of '+n+(c.bad?' <span class="pill A">'+c.bad+' differ</span>':'')+'</td><td><button class="btn sec sm" onclick="S.alq={q:\''+esc(c.email)+'\',day:\''+c.day+'\'};go(\'alog\')">Access log</button></td></tr>'}).join('')+'</table>'})}).catch(function(e){out.innerHTML='<div class="pill A">⚠️ '+esc(e.message)+'</div>'})}
+
+/* v44: staff who have not agreed this school year see the declaration right after login */
+function loginConsent(){var u=S.data&&S.data.user;if(!u||u.parentOnly||u.consent||S.lcAsked||!S.token)return;S.lcAsked=true;needConsent(function(){toast('✅ Thank you – declaration saved')})}
 </script></body></html>
