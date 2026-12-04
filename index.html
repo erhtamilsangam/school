@@ -226,9 +226,16 @@ function vHome(){var d=S.data, my=d.mySessions;
  if(!my.length&&!fx.length)h+='<div class="card muted">No class assigned to you on '+fmt(S.date)+'.</div>';
  fx.forEach(function(f){h+='<div class="card sess" style="opacity:.85;background:#F4F5FA"><div class="muted">'+fmt(S.date)+' · view only</div><h3 style="margin:4px 0">'+esc(f.classes.join(' + '))+'</h3><div class="muted">'+(f.myStatus==='Not available'?'🚫 You are not available this Saturday.':'🚫 You are not teaching this class this Saturday.')+'</div><div class="muted" style="margin-top:4px">'+(f.teachers.length?'Taught by: '+esc(f.teachers.join(', ')):'⚠️ Waiting for an admin to arrange cover')+'</div></div>'});
  my.forEach(function(s){var comb=s.classes.length>1;h+='<div class="card sess today"><div class="muted">'+fmt(S.date)+(s.room?' · '+esc(s.room):'')+'</div><h3 style="margin:4px 0">'+s.classes.join(' + ')+' '+(comb?'<span class="pill comb">Combined</span>':'')+(s.mode==='Online'?' <span class="pill O">Online</span>':'')+'</h3>'+
-  '<div class="muted">Teacher: '+(s.teachers.length?s.teachers.map(nameOf).join(', '):'<b style="color:#c0392b">not assigned</b>')+'</div>'+
+  teamLine(s)+
   statLine(s)+'<div class="row" style="margin-top:10px"><button class="btn" onclick="openMark(\''+s.id+'\')">📋 Mark attendance</button><button class="btn sec" onclick="openHW(\''+s.classes.join('|')+'\')">📝 Give homework</button><button class="btn sec" onclick="quickHWC(\''+s.classes.join('|')+'\')">✅ Check homework</button></div></div>'});
  $('app').innerHTML=h}
+
+/* v51: who of the class's teachers is coming this Saturday (teachers see their own classes, admins all) */
+function teamLine(s){var seen={},L=[];(s.teachers||[]).concat(s.out||[],s.noAns||[]).forEach(function(e){if(!seen[e]){seen[e]=1;L.push(e)}});
+ if(!L.length)return '<div class="muted">Teachers: <b style="color:#c0392b">not assigned</b></div>';var av=s.avs||{};
+ return '<div style="margin-top:2px"><span class="muted">Teachers this Saturday:</span> '+L.map(function(e){var st=av[e],n=esc(nameOf(e));
+  if(st==='Available')return '✅ '+n;if(st==='Online only')return '💻 '+n+' <span class="muted">(online)</span>';if(st==='Not available')return '❌ '+n+' <span class="muted">(can\'t teach)</span>';
+  if((s.noAns||[]).indexOf(e)>=0)return '❔ '+n+' <span class="muted">(no answer – taken off)</span>';return '⏳ '+n+' <span class="muted">(no answer yet)</span>'}).join(' · ')+'</div>'}
 
 /* ---------- mark attendance ---------- */
 function openMark(sid){flushAS();S.asSt='';S.asMsg='';S.sid=sid;S.view='mark';nav();var pre=S.rost&&S.rost[sid];
