@@ -179,7 +179,7 @@ function nav(){if(!PROT[S.view])wmOff();var u=S.data.user,G;
  if(u.parentOnly)G=[['👨‍👩‍👧 My children',[['kids','My children']]],['🙋 Help',[['vol','Saturday helpers']]],['📅 Calendar',[['pcal','School calendar']]],['👤 Me',[['prof','My profile']]]];
  else{G=[['🏠 Home',[['home','My classes']]],
   ['⏰ Late',u.canLate?[['late','Late arrivals']]:[]],
-  ['📊 Reports',[['tdash','📈 My dashboard']].concat(u.admin?[['dash','🏫 School dashboard']]:[])],
+  ['📊 Reports',[['tdash','📈 My dashboard']].concat(u.admin?[['dash','🏫 School dashboard'],['miss','📋 Missing attendance']]:[])],
   ['🗓 Planning',u.admin?[['plan','🗓 Saturday plan'],['aduty','🛡️ Admin duty'],['agrid','🙋 Teacher availability'],['cal','📅 School calendar']]:[]],
   ['📚 Library',u.canLib?[['lib','Library']]:[]],
   ['🤝 Parent council',u.pcadmin?[['pc','PC roster'],['pcm','PC members'],['pcd','📊 Volunteer overview']]:[]],
@@ -208,7 +208,7 @@ function syear(d){var y=+d.slice(0,4),m=+d.slice(5,7),s=m>=9?y:y-1;return s+'-'+
 function noteOf(d){return (S.data.notes||{})[d]||''}
 function dateSel(){var g={};S.data.dates.forEach(function(d){(g[syear(d)]=g[syear(d)]||[]).push(d)});
  return '<select onchange="load(this.value)">'+Object.keys(g).sort().map(function(y){return '<optgroup label="School year '+y+'">'+g[y].map(function(d){return '<option value="'+d+'"'+(d===S.date?' selected':'')+'>'+fmt(d)+(noteOf(d)?' – '+esc(noteOf(d)):'')+'</option>'}).join('')+'</optgroup>'}).join('')+'</select>'}
-function render(){({home:vHome,avail:vAvail,mark:vMark,dash:vDash,plan:vPlan,agrid:vGrid,msg:vMsg,people:vPeople,stud:vStud,tdash:vTDash,cls:vCls,cal:vCal,pc:vPC,pcm:vPCM,hw:vHW,hwc:vHWC,kids:vKids,vol:vVol,aduty:vADuty,prof:vProf,pcd:vPCD,pcal:vPCal,late:vLate,lib:vLib,alog:vALog,wmck:vWck})[S.view]()}
+function render(){({home:vHome,avail:vAvail,mark:vMark,dash:vDash,plan:vPlan,agrid:vGrid,msg:vMsg,people:vPeople,stud:vStud,tdash:vTDash,cls:vCls,cal:vCal,pc:vPC,pcm:vPCM,hw:vHW,hwc:vHWC,kids:vKids,vol:vVol,aduty:vADuty,prof:vProf,pcd:vPCD,pcal:vPCal,late:vLate,lib:vLib,alog:vALog,wmck:vWck,miss:vMiss})[S.view]()}
 
 /* ---------- teacher home ---------- */
 function statLine(s){var t=s.stats;if(!t)return '';var ch=function(txt,bg,fg){return '<span style="display:inline-block;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:600;background:'+bg+';color:'+fg+';margin:6px 6px 0 0">'+txt+'</span>'};
@@ -220,7 +220,7 @@ function statLine(s){var t=s.stats;if(!t)return '';var ch=function(txt,bg,fg){re
  return h+'</div>'}
 function vHome(){var d=S.data, my=d.mySessions;
  var h='<div class="card"><div class="row" style="justify-content:space-between"><div><h2 style="margin:0">Vanakkam '+esc(d.user.name)+' 🙏</h2><div class="muted">'+(d.user.admin?'Admin view: all classes':'Your classes for the selected Saturday')+'</div>'+(noteOf(S.date)?'<div class="pill L" style="margin-top:6px">📅 '+esc(noteOf(S.date))+'</div>':'')+'</div>'+dateSel()+'</div></div>';
- h+=adminDutyCard()+pcCard()+(d.user.datasec?'<div id="acccard"></div>':'');setTimeout(accCard,0);
+ h+=adminDutyCard()+pcCard()+(d.user.admin?'<div id="attst"></div>':'')+(d.user.datasec?'<div id="acccard"></div>':'');setTimeout(accCard,0);if(d.user.admin)setTimeout(attCard,0);
  var fx=d.myFixed||[],av=(d.myAvailability||{})[S.date];
  if(!d.user.admin&&!av&&(my.length||fx.length))h+='<div class="card" style="background:#FFF6DD"><b>⏳ Please mark your teaching availability for '+fmt(S.date)+'.</b><div class="muted">Until Thursday 18:00 you are counted as coming. After that, classes without an answer go to the admins.</div><button class="btn sec sm" style="margin-top:8px" onclick="go(\'avail\')">Mark availability</button></div>';
  if(!my.length&&!fx.length)h+='<div class="card muted">No class assigned to you on '+fmt(S.date)+'.</div>';
@@ -237,6 +237,25 @@ function teamLine(s){var seen={},L=[];(s.teachers||[]).concat(s.out||[],s.noAns|
   if(st==='Available')return '✅ '+n;if(st==='Online only')return '💻 '+n+' <span class="muted">(online)</span>';if(st==='Not available')return '❌ '+n+' <span class="muted">(can\'t teach)</span>';
   if(s.manual&&(s.teachers||[]).indexOf(e)>=0)return '✅ '+n+' <span class="muted">(set by admin)</span>';
   if((s.noAns||[]).indexOf(e)>=0)return '❔ '+n+' <span class="muted">(no answer – taken off)</span>';return '⏳ '+n+' <span class="muted">(no answer yet)</span>'}).join(' · ')+'</div>'}
+
+/* v53: which classes have marked attendance (all admins) */
+function todayS0(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+function sidOf(c){var s=(S.data.mySessions||[]).filter(function(x){return x.classes.indexOf(c)>=0})[0];return s?s.id:''}
+function attCard(){var el=$('attst');if(!el)return;var date=S.date;call('attStatus',S.token,date).then(function(r){if(!$('attst')||S.date!==date)return;
+ var now=new Date(),hm=('0'+now.getHours()).slice(-2)+':'+('0'+now.getMinutes()).slice(-2),isToday=date===todayS0(),late=isToday&&hm>='11:30',past=date<todayS0()||(isToday&&hm>r.close);
+ var cl=r.classes.filter(function(c){return c.students}),done=cl.filter(function(c){return c.marked}),miss=cl.filter(function(c){return !c.marked});
+ var h='<div class="card" style="border-left:5px solid '+(miss.length?(late||past?'#c0392b':'#a86b00'):'var(--ok)')+'"><div class="row" style="justify-content:space-between"><h3 style="margin:0">📋 Attendance '+fmt(date)+'</h3><span class="muted">'+done.length+' of '+cl.length+' classes marked</span></div>';
+ if(miss.length)h+='<div style="margin-top:8px"><b style="color:'+(late||past?'#c0392b':'#8A6100')+'">'+(past?'❌ Not marked:':'⏳ Not yet marked:')+'</b> '+miss.map(function(c){var sid=sidOf(c.cls);return sid?'<a href="#" onclick="openMark(\''+sid+'\');return false">'+esc(c.cls)+'</a>':esc(c.cls)}).join(' · ')+'</div>';
+ else h+='<div style="margin-top:8px;color:var(--ok)"><b>✅ All classes marked</b></div>';
+ if(done.length)h+='<div class="muted" style="margin-top:6px;font-size:13px">✅ '+done.map(function(c){return esc(c.cls)+' <span style="font-size:12px">('+c.marked+'/'+c.students+(c.by?', '+esc(c.by):'')+(c.at?' '+esc(c.at):'')+')</span>'}).join(' · ')+'</div>';
+ if(isToday&&!past)h+='<div class="muted" style="font-size:12px;margin-top:6px">Teachers can mark from '+esc(r.open)+' to '+esc(r.close)+'. Missing classes turn red from 11:30. Tap a class to open its sheet.</div>';
+ else if(miss.length)h+='<div class="muted" style="font-size:12px;margin-top:6px">Tap a class to fill it in (admins can mark any time).</div>';
+ el.innerHTML=h+'</div>'},function(){})}
+function vMiss(){$('app').innerHTML='<div class="spin">Loading…</div>';call('attReport',S.token,'',todayS0(),'').then(function(r){var t=todayS0(),D=r.dates.filter(function(d){return d.date<=t});
+ var h='<div class="card"><h2 style="margin:0">📋 Missing attendance</h2><div class="muted">School Saturdays so far · ✅ attendance available · ❌ not available. Tap ❌ to open that Saturday and fill it in.</div></div><div class="card" style="overflow-x:auto"><table><tr><th>Class</th>'+D.map(function(d){return '<th style="text-align:center">'+fmt(d.date).replace(/^\w+, /,'').replace(/ \d{4}$/,'')+'</th>'}).join('')+'<th>Missing</th></tr>';
+ r.classes.forEach(function(c){var n=0;h+='<tr><td><b>'+esc(c)+'</b></td>'+D.map(function(d){var ok=d.cls&&d.cls[c]&&d.cls[c].m;if(!ok)n++;return '<td style="text-align:center">'+(ok?'✅':'<a href="#" title="Open '+esc(c)+' on '+fmt(d.date)+'" onclick="missGo(\''+d.date+'\');return false">❌</a>')+'</td>'}).join('')+'<td style="text-align:center"><b'+(n?' style="color:#c0392b"':'')+'>'+n+'</b></td></tr>'});
+ $('app').innerHTML=h+'</table></div>'})}
+function missGo(d){S.date=d;load(d);go('home');toast('Showing '+fmt(d)+' – tap the class in the attendance card to fill it in')}
 
 /* ---------- mark attendance ---------- */
 function openMark(sid){flushAS();S.asSt='';S.asMsg='';S.sid=sid;S.view='mark';nav();var pre=S.rost&&S.rost[sid];
