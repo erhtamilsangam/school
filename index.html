@@ -245,9 +245,12 @@ function attCard(){var el=$('attst');if(!el)return;var date=S.date;call('attStat
  var now=new Date(),hm=('0'+now.getHours()).slice(-2)+':'+('0'+now.getMinutes()).slice(-2),isToday=date===todayS0(),late=isToday&&hm>='11:30',past=date<todayS0()||(isToday&&hm>r.close);
  var cl=r.classes.filter(function(c){return c.students}),done=cl.filter(function(c){return c.marked>=c.students}),miss=cl.filter(function(c){return c.marked<c.students});
  var h='<div class="card" style="border-left:5px solid '+(miss.length?(late||past?'#c0392b':'#a86b00'):'var(--ok)')+'"><div class="row" style="justify-content:space-between"><h3 style="margin:0">📋 Attendance '+fmt(date)+'</h3><span class="muted">'+done.length+' of '+cl.length+' classes complete</span></div>';
- if(miss.length)h+='<div style="margin-top:8px"><b style="color:'+(late||past?'#c0392b':'#8A6100')+'">'+(past?'❌ Not marked:':'⏳ Not yet marked:')+'</b> '+miss.map(function(c){var sid=sidOf(c.cls);var lb=esc(c.cls)+(c.marked?' <span style="font-size:12px">('+c.marked+'/'+c.students+' – missing: '+esc((c.missing||[]).join(', '))+')</span>':'');return sid?'<a href="#" onclick="openMark(\''+sid+'\');return false">'+lb+'</a>':lb}).join(' · ')+'</div>';
- else h+='<div style="margin-top:8px;color:var(--ok)"><b>✅ All classes marked</b></div>';
- if(done.length)h+='<div class="muted" style="margin-top:6px;font-size:13px">✅ '+done.map(function(c){return esc(c.cls)+' <span style="font-size:12px">('+c.marked+'/'+c.students+(c.by?', '+esc(c.by):'')+(c.at?' '+esc(c.at):'')+')</span>'}).join(' · ')+'</div>';
+ var none=miss.filter(function(c){return !c.marked}),part=miss.filter(function(c){return c.marked}),red=late||past,lk=function(c,t){var sid=sidOf(c.cls);return sid?'<a href="#" onclick="openMark(\''+sid+'\');return false">'+t+'</a>':t};
+ if(none.length)h+='<div style="margin-top:8px"><b style="color:'+(red?'#c0392b':'#8A6100')+'">'+(past?'❌ Not marked:':'⏳ Not yet marked:')+'</b> '+none.map(function(c){return lk(c,esc(c.cls))}).join(' · ')+'</div>';
+ if(part.length)h+='<div style="margin-top:6px"><b style="color:'+(red?'#c0392b':'#8A6100')+'">⚠️ Partly marked:</b> '+part.map(function(c){return lk(c,esc(c.cls)+' <span style="font-size:12px">('+c.marked+' of '+c.students+')</span>')}).join(' · ')+'</div>';
+ if(!miss.length)h+='<div style="margin-top:8px;color:var(--ok)"><b>✅ All classes complete</b></div>';
+
+ if(done.length)h+='<div class="muted" style="margin-top:6px;font-size:13px">✅ Complete: '+done.map(function(c){return esc(c.cls)+' <span style="font-size:12px">('+c.marked+'/'+c.students+(c.by?', '+esc(c.by):'')+(c.at?' '+esc(c.at):'')+')</span>'}).join(' · ')+'</div>';
  if(isToday&&!past)h+='<div class="muted" style="font-size:12px;margin-top:6px">Teachers can mark from '+esc(r.open)+' to '+esc(r.close)+'. Missing classes turn red from 11:30. Tap a class to open its sheet.</div>';
  else if(miss.length)h+='<div class="muted" style="font-size:12px;margin-top:6px">Tap a class to fill it in (admins can mark any time).</div>';
  el.innerHTML=h+'</div>'},function(){})}
