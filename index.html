@@ -169,7 +169,7 @@ function doLogout(){call('logout',S.token);S.token='';S.data=null;localStorage.r
 function load(date){flushAS();var key='erhts_boot';
  if(!date&&!S.data){try{var c=JSON.parse(localStorage.getItem(key)||'null');if(c&&c.user){S.data=c;S.date=c.date;$('hdr').style.display='flex';$('who').textContent=c.user.name;fixView(c);nav();render();S.stale=true}}catch(e){}}
  if(!S.data)$('app').innerHTML='<div class="spin">Loading…</div>';
- return call('bootstrap',S.token,date||S.date).then(function(d){var first=!S.data||S.stale;if(!date&&(!S.curDate||first))S.curDate=d.date;S.data=d;S.date=d.date;S.stale=false;S.rost={};
+ return call('bootstrap',S.token,date||S.date).then(function(d){var first=!S.data||S.stale;S.curDate=(d.dates||[]).filter(function(x){return x>=todayS()})[0]||S.curDate||d.date;S.data=d;S.date=d.date;S.stale=false;S.rost={};
   try{localStorage.setItem(key,JSON.stringify(d))}catch(e){}
   $('hdr').style.display='flex';$('who').textContent=d.user.name;document.querySelector('header .s').textContent='School app · '+syear(d.date);if(location.hash.indexOf('#book=')===0&&d.user.canLib){S.libOpen=libCode(location.hash);history.replaceState(null,'',location.pathname);S.view='lib';first=true}setTimeout(loginConsent,400);fixView(d);nav();
   if(['home','avail','plan','people','kids'].indexOf(S.view)>=0||first&&S.view!=='mark')render();
