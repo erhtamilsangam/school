@@ -844,7 +844,7 @@ function vPCal(){var d=S.data,today=new Date().toISOString().slice(0,10),ds=d.da
 if(S.token)load();else showLogin();
 /* ---------- v40 data protection: declaration, reason, tracking ID watermark, PDF, access log ---------- */
 var PROT={mark:'Attendance sheet',late:'Late arrivals',hwc:'Homework check',stud:'Student list',lib:'Library',dash:'School dashboard',tdash:'My dashboard',alog:'Access log',fam:'Families (Parent Council)'};
-var DASHV={dash:1,tdash:1};
+var DASHV={dash:1,tdash:1,fam:1};
 var AUTOR={mark:'Marking attendance',late:'Recording late arrivals',hwc:'Checking homework',stud:'Managing students',lib:'Library desk',alog:'Reviewing the access log'};
 var REASONS=['Class follow-up','Parent meeting','Board / school report','Other'];
 var WM={on:false,last:Date.now(),r:null};
