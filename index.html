@@ -235,6 +235,7 @@ function teamLine(s){var seen={},L=[];(s.teachers||[]).concat(s.out||[],s.noAns|
  if(!L.length)return '<div class="muted">Teachers: <b style="color:#c0392b">not assigned</b></div>';var av=s.avs||{};
  return '<div style="margin-top:2px"><span class="muted">Teachers this Saturday:</span> '+L.map(function(e){var st=av[e],n=esc(nameOf(e));
   if(st==='Available')return '✅ '+n;if(st==='Online only')return '💻 '+n+' <span class="muted">(online)</span>';if(st==='Not available')return '❌ '+n+' <span class="muted">(can\'t teach)</span>';
+  if(s.manual&&(s.teachers||[]).indexOf(e)>=0)return '✅ '+n+' <span class="muted">(set by admin)</span>';
   if((s.noAns||[]).indexOf(e)>=0)return '❔ '+n+' <span class="muted">(no answer – taken off)</span>';return '⏳ '+n+' <span class="muted">(no answer yet)</span>'}).join(' · ')+'</div>'}
 
 /* ---------- mark attendance ---------- */
