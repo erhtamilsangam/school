@@ -213,8 +213,8 @@ function render(){({home:vHome,avail:vAvail,mark:vMark,dash:vDash,plan:vPlan,agr
 /* ---------- teacher home ---------- */
 function statLine(s){var t=s.stats;if(!t)return '';var ch=function(txt,bg,fg){return '<span style="display:inline-block;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:600;background:'+bg+';color:'+fg+';margin:6px 6px 0 0">'+txt+'</span>'};
  var h='<div>'+ch('👥 '+t.total+' students','#EEF0F8','#2B3990');
- h+=t.reported?ch('🙋 '+t.reported+' absence'+(t.reported>1?'s':'')+' reported by parents','#FDF1EF','#A8281B'):ch('🙋 No absences reported','#E8F6EE','#1E7F4F');
- if(t.marked)h+=ch('✅ Marked '+t.marked+'/'+t.total+': '+t.present+' present · '+t.absent+' absent','#E8F6EE','#1E7F4F');else h+=ch('⏳ Not marked yet','#FFF6DD','#8A6100');
+ h+=t.reported?ch('🙋 '+t.reported+' absence'+(t.reported>1?'s':'')+' informed','#FDF1EF','#A8281B'):ch('🙋 No absences informed','#E8F6EE','#1E7F4F');
+ if(t.marked)h+=ch('✅ Marked '+t.marked+'/'+t.total+': '+t.present+' present'+(t.absent?' · '+t.absent+' absent':'')+(t.informed?' · '+t.informed+' informed':''),'#E8F6EE','#1E7F4F');else h+=ch('⏳ Not marked yet','#FFF6DD','#8A6100');
  if(t.late)h+=ch('⏰ '+t.late+' late','#FDEBD0','#A04000');
  if(t.books)h+=ch('📚 '+t.books+' book'+(t.books>1?'s':'')+' out','#EEF0F8','#2B3990');
  return h+'</div>'}
