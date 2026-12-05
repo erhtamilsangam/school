@@ -632,10 +632,18 @@ function drawFam(){var r=S.fam,f=S.famF||'all',c=S.famC||'',q=(S.famQ||'').toLow
  $('app').innerHTML=h}
 
 /* home auto-refresh: every 60 s while Home is open and visible */
-function homeRefresh(){if(S.token&&S.view==='plan'&&document.visibilityState==='visible')return planFresh();if(!S.token||S.view!=='home'||document.visibilityState!=='visible'||S.hrBusy)return;S.hrBusy=true;CALLQ=true;
+function homeRefresh(){if(S.token&&S.view==='plan'&&document.visibilityState==='visible')return planFresh();if(S.token&&S.view==='kids')return kidsRefresh(false);if(!S.token||S.view!=='home'||document.visibilityState!=='visible'||S.hrBusy)return;S.hrBusy=true;CALLQ=true;
  call('bootstrap',S.token,S.date).then(function(d){S.hrBusy=false;var ed=S.edit;S.data=d;S.edit=ed;try{localStorage.setItem('erhts_boot',JSON.stringify(d))}catch(e){}if(S.view==='home')render()},function(){S.hrBusy=false})}
 setInterval(homeRefresh,60000);
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')homeRefresh()});
+/* v74: parents' page refreshes itself (every 2 min while open, and when the app comes back to the front) */
+function kidsRefresh(force){if(!S.token||S.view!=='kids'||document.visibilityState!=='visible'||S.krBusy||!S.pv)return;var age=Date.now()-(S.kAt||0);if(age<(force?30000:115000))return;
+ var ae=document.activeElement;if(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)&&$('app').contains(ae)&&ae.value)return;
+ S.krBusy=true;CALLQ=true;call('parentView',S.token).then(function(r){S.krBusy=false;S.kAt=Date.now();S.pv=r;if(S.view==='kids'&&!$('modal').classList.contains('show'))drawKids()},function(){S.krBusy=false})}
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&S.view==='kids')kidsRefresh(true)});
+/* 🆕 homework a parent has not seen before on this device (tag stays for this visit) */
+function hwSeen(r){S.hwNew=S.hwNew||{};var key='erhts_hwseen',seen=null;try{seen=JSON.parse(localStorage.getItem(key)||'null')}catch(e){}var first=!seen;seen=seen||{};
+ (r.kids||[]).forEach(function(k){(k.homework||[]).forEach(function(x){if(!seen[x.id]){if(!first)S.hwNew[x.id]=1;seen[x.id]=1}})});try{localStorage.setItem(key,JSON.stringify(seen))}catch(e){}}
 
 /* ---------- availability grid ---------- */
 function vGrid(){$('app').innerHTML='<div class="spin">Loading…</div>';call('availabilityGrid',S.token).then(function(r){S.grid=r.g?r:{g:r,t:{},m:{}};
@@ -890,12 +898,12 @@ function editParents(id){var s=S.studs.filter(function(x){return x.id===id})[0];
 function saveParents(id){var g=function(i){return $(i).value.trim()};var m=g('pm'),f=g('pf2'),x={mName:g('pmn'),mPhone:g('pmp'),fName:g('pfn'),fPhone:g('pfp')};var bad=[m,f].filter(function(v){return v&&!isG(v)});if(bad.length&&!window.confirm(bad.join(', ')+' is not a Gmail address. Parents can log in only with a Google account. Save anyway?'))return;call('saveStudentParents',S.token,id,m,f,x).then(function(){S.studs.forEach(function(s){if(s.id===id){s.mother=m;s.father=f;s.mName=x.mName;s.mPhone=x.mPhone;s.fName=x.fName;s.fPhone=x.fPhone}});closeModal();drawStud();toast('✅ Parent details saved')})}
 
 /* ---------- parent portal ---------- */
-function vKids(){$('app').innerHTML='<div class="spin">Loading…</div>';call('parentView',S.token).then(function(r){S.pv=r;drawKids()},function(){$('app').innerHTML='<div class="card muted">No children are linked to this login yet. Please contact the school.</div>'})}
+function vKids(){$('app').innerHTML='<div class="spin">Loading…</div>';call('parentView',S.token).then(function(r){S.pv=r;S.kAt=Date.now();drawKids()},function(){$('app').innerHTML='<div class="card muted">No children are linked to this login yet. Please contact the school.</div>'})}
 /* read-only: who is on Parent Council / helper duty this Saturday (parent screen) */
 function kidsPC(){var l=(S.data&&S.data.pcToday)||[];if(!l.length)return '';
  var who=function(x){var n=[];if(x.primary)n.push(esc(x.primary.name));if(x.secondary)n.push(esc(x.secondary.name));(x.helpers||[]).forEach(function(h){n.push(esc(h.name)+(h.note?' <span class="muted">('+esc(h.note)+')</span>':''))});return n.length?n.join(', '):'<span class="muted">–</span>'};
  return '<div class="card"><h3 style="margin:0 0 6px">👥 Parent Council – '+fmt(S.date)+'</h3><table>'+l.map(function(x){return '<tr><td class="nw" style="vertical-align:top;width:40%">'+(DICON[x.duty]||'•')+' <b>'+esc(x.duty)+'</b></td><td>'+who(x)+'</td></tr>'}).join('')+'</table></div>'}
-function drawKids(){var r=S.pv,h='<div class="card"><h2 style="margin:0">Vanakkam 🙏</h2><div class="muted">Your children at ERH Tamil School</div></div>'+
+function drawKids(){hwSeen(S.pv);var r=S.pv,h='<div class="card"><h2 style="margin:0">Vanakkam 🙏</h2><div class="muted">Your children at ERH Tamil School</div></div>'+
  adminDutyCard()+kidsPC()+'<div class="card" style="background:var(--onb)"><b>🙋 Saturday helpers</b><div class="muted">Every Saturday runs on parents\' help – tea, snacks, floors and more. See where help is needed and sign up in one tap.</div><button class="btn sm" style="margin-top:8px" onclick="go(\'vol\')">🤲 See where help is needed</button></div>';
  r.kids.forEach(function(k){
   h+='<div class="card"><div class="row" style="justify-content:space-between"><div><h2 style="margin:0">'+esc(k.name)+'</h2><div class="muted">'+esc(k.cls)+' · ID '+esc(k.id)+'</div>'+(k.fee?'<div style="margin-top:6px">'+feeTag(k.fee,k.fee.year,true)+'</div>':'')+'</div>'+(k.pct==null?'':'<span class="pill '+(k.pct>=80?'P':k.pct>=60?'L':'A')+'" style="font-size:15px">Attendance '+k.pct+'%</span>')+'</div>';
@@ -904,7 +912,7 @@ function drawKids(){var r=S.pv,h='<div class="card"><h2 style="margin:0">Vanakka
   // attendance
   h+='<h3 style="margin-top:14px">📋 Attendance</h3>'+(ATT_NOTE?'<div style="background:#fff3d6;border-left:4px solid #f2b134;border-radius:8px;padding:6px 10px;margin:4px 0 8px;font-size:13px">⚠️ '+ATT_NOTE+'</div>':'')+(k.attendance.length?'<div>'+k.attendance.map(function(a){return '<span class="chip" style="cursor:default">'+fmt(a.date).replace(/^\w+, /,'').replace(/ \d{4}$/,'')+' <span class="pill '+a.status+'" style="padding:1px 7px">'+(a.status==='AI'?'A·i':a.status)+'</span></span>'}).join('')+'</div><p class="muted" style="font-size:11px">P present · O online · A absent · A·i absent (informed)</p>':'<p class="muted">No attendance marked yet.</p>');
   // homework
-  S.hwAll=S.hwAll||{};var hwItem=function(x){var st=x.status?'<span class="pill '+({D:'P',P:'L',N:'A'})[x.status]+'">'+HWL[x.status]+'</span>':'<span class="pill X">not checked yet</span>';return '<div style="padding:8px 0;border-bottom:1px solid var(--ln)"><div class="row" style="justify-content:space-between"><b>'+esc(x.title)+'</b>'+st+'</div><div class="muted">Given '+fmt(x.date)+(x.due?' · due '+fmt(x.due):'')+'</div>'+(x.details?'<div>'+esc(x.details)+'</div>':'')+(x.link?'<a href="'+esc(x.link)+'" target="_blank" rel="noopener">🔗 open link</a>':'')+'</div>'};
+  S.hwAll=S.hwAll||{};var hwItem=function(x){var st=x.status?'<span class="pill '+({D:'P',P:'L',N:'A'})[x.status]+'">'+HWL[x.status]+'</span>':'<span class="pill X">not checked yet</span>';return '<div style="padding:8px 0;border-bottom:1px solid var(--ln)"><div class="row" style="justify-content:space-between"><b>'+(S.hwNew&&S.hwNew[x.id]?'<span class="pill A" style="font-size:11px;margin-right:4px">🆕 new</span>':'')+esc(x.title)+'</b>'+st+'</div><div class="muted">Given '+fmt(x.date)+(x.due?' · due '+fmt(x.due):'')+'</div>'+(x.details?'<div>'+esc(x.details)+'</div>':'')+(x.link?'<a href="'+esc(x.link)+'" target="_blank" rel="noopener">🔗 open link</a>':'')+'</div>'};
    var hwOpen=k.homework.filter(function(x){return x.status!=='D'}),hwRest=k.homework.length-hwOpen.length,hwShowAll=!!S.hwAll[k.id];
    h+='<h3 style="margin-top:14px">📝 Homework'+(hwOpen.length&&!hwShowAll?' <span class="pill A" style="font-size:12px">'+hwOpen.length+' open</span>':'')+'</h3>'+(!k.homework.length?'<p class="muted">No homework yet.</p>':(hwShowAll?k.homework.map(hwItem).join(''):(hwOpen.length?hwOpen.map(hwItem).join(''):'<p class="muted">🎉 All homework is done.</p>'))+(hwRest?'<div style="margin-top:6px"><a href="#" onclick="S.hwAll[\''+k.id+'\']='+(hwShowAll?'false':'true')+';drawKids();return false">'+(hwShowAll?'▴ Show only open homework':'▾ Show older homework ('+hwRest+' done)')+'</a></div>':''));
   // books
