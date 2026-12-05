@@ -647,7 +647,8 @@ function vMsg(){$('app').innerHTML='<div class="spin">Preparing messages…</div
 function msgBox(title,txt){var id='m'+Math.random().toString(36).slice(2);return '<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">'+title+'</h3><button class="btn sm" onclick="navigator.clipboard.writeText(document.getElementById(\''+id+'\').textContent);toast(\'Copied\')">📋 Copy</button></div><pre class="msg" id="'+id+'">'+esc(txt)+'</pre></div>'}
 
 /* ---------- people (M1) ---------- */
-function vPeople(){var d=S.data,par=S.pTab==='par',L=d.people.map(function(p,i){p._i=i;return p}).filter(function(p){return par?!isStaff(p):isStaff(p)}),q=(S.pQ||'').toLowerCase();
+function vPeople(){if(S.data.people.length&&S.data.people[0].kids===undefined){$('app').innerHTML='<div class="spin">Loading people…</div>';call('peopleFull',S.token).then(function(r){S.data.people=r;vPeople()});return}
+ var d=S.data,par=S.pTab==='par',L=d.people.map(function(p,i){p._i=i;return p}).filter(function(p){return par?!isStaff(p):isStaff(p)}),q=(S.pQ||'').toLowerCase();
  if(q)L=L.filter(function(p){return (p.name+' '+p.email+' '+(p.kids||[]).join(' ')).toLowerCase().indexOf(q)>=0});
  var nS=d.people.filter(isStaff).length,nP=d.people.length-nS;
  var h='<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">People</h2>'+(par?'':'<button class="btn" onclick="addP()">➕ Add person</button>')+'</div>'+
