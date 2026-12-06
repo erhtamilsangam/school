@@ -168,7 +168,7 @@ function doLogout(){call('logout',S.token);S.token='';S.data=null;localStorage.r
 
 /* ---------- shell ---------- */
 /* v74b: a remembered date that is already past moves on to the next school Saturday (unless someone picked that past date on purpose) */
-var APPV='2026-12-06e';
+var APPV='2026-12-06f';
 function nextSat(){var t=todayS();return ((S.data&&S.data.dates)||[]).filter(function(x){return x>=t})[0]||S.curDate||S.date}
 /* v75: after 10 min without a tap (or with the phone locked / app in the background) the app
    - reloads itself if a newer version is published,
@@ -229,7 +229,7 @@ function toastL(t){var x=$('toast');x.textContent=t;x.style.display='block';clea
 function popTeach(st){var P=S.data.pop;call('setAvailability',S.token,P.date,st).then(function(){P.teach.answer=st;(S.data.myAvailability=S.data.myAvailability||{})[P.date]=st;
   if(st!=='Available')S.popQ=(S.popQ||[]).filter(function(x){return x!=='po'});toastL('✅ Saved – you can change it in '+POPWHERE.teach);if(S.view==='home'||S.view==='avail')render();popNext()},function(e){toast('⚠️ '+e.message)})}
 function popPo(a){var P=S.data.pop;call('setPoAvail',S.token,P.date,a).then(function(){P.po.answer=a;P.po.onDuty=a==='Yes';
-  if(a==='Yes'){var dr=P.po.door||{};if(!dr.open||!dr.close||dr.open.mine||dr.close.mine)S.popQ.unshift('door')}
+  /* v79: no door question in the popup – door duties are assigned by admins (Planning → Admin duty) */
   toastL(a==='Yes'?'✅ You are on P&O duty – change it in '+POPWHERE.po:'✅ Saved – change it in '+POPWHERE.po);if(S.view==='home')load(S.date).then(function(){render()});popNext()},function(e){toast('⚠️ '+e.message)})}
 function popDoorSave(){var P=S.data.pop,dr=P.po.door||{},jobs=[];['open','close'].forEach(function(k){var c=$('pd'+k);if(!c||c.disabled)return;var mine=!!(dr[k]&&dr[k].mine);if(c.checked!==mine)jobs.push([k,c.checked])});
  var run=function(){var j=jobs.shift();if(!j){toastL('✅ Saved');if(S.view==='home')load(S.date).then(function(){render()});popNext();return}call('setMyDoor',S.token,P.date,j[0],j[1]).then(run,function(e){toast('⚠️ '+e.message);popNext()})};run()}
