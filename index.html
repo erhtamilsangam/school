@@ -168,7 +168,7 @@ function doLogout(){call('logout',S.token);S.token='';S.data=null;localStorage.r
 
 /* ---------- shell ---------- */
 /* v74b: a remembered date that is already past moves on to the next school Saturday (unless someone picked that past date on purpose) */
-var APPV='2026-12-06d';
+var APPV='2026-12-06e';
 function nextSat(){var t=todayS();return ((S.data&&S.data.dates)||[]).filter(function(x){return x>=t})[0]||S.curDate||S.date}
 /* v75: after 10 min without a tap (or with the phone locked / app in the background) the app
    - reloads itself if a newer version is published,
@@ -209,7 +209,7 @@ function popBox(inner){var d=$('popq');if(!d){d=document.createElement('div');d.
  d.innerHTML='<div style="position:fixed;inset:0;background:rgba(20,25,60,.55);z-index:58;display:flex;align-items:center;justify-content:center;padding:16px"><div class="card" style="max-width:420px;width:100%;margin:0;text-align:center">'+inner+'</div></div>'}
 function popClose(){var d=$('popq');if(d)d.remove()}
 function popNext(){var k=(S.popQ||[]).shift();if(!k){popClose();return}var P=S.data.pop,D=fmt(P.date).replace(/ \d{4}$/,'');
- if(k==='teach')popBox('<div style="font-size:40px">📚</div><h3 style="margin:6px 0 4px">Are you teaching on '+D+'?</h3><p class="muted" style="margin:0 0 14px;font-size:13px">Please answer by <b>Thursday 18:00</b> so the plan for your class is ready.</p>'+
+ if(k==='teach')popBox('<div style="font-size:40px">📚</div><h3 style="margin:6px 0 4px">Are you teaching on '+D+'?</h3><p class="muted" style="margin:0 0 10px;font-size:13px">Please answer by <b>Thursday 18:00</b> so the plan for your class is ready.</p>'+popCo(P.teach.co)+
   '<button class="btn" style="width:100%;margin-bottom:8px" onclick="popTeach(\'Available\')">✅ Yes, I\'m teaching</button><button class="btn sec" style="width:100%;margin-bottom:8px" onclick="popTeach(\'Online only\')">💻 Online only</button><button class="btn sec" style="width:100%;margin-bottom:12px;color:var(--no);border-color:var(--no)" onclick="popTeach(\'Not available\')">❌ No, I can\'t teach</button>'+
   '<a href="#" onclick="popLaterGo(\'teach\');return false" style="font-size:14px">Later</a><p class="muted" style="font-size:12px;margin:12px 0 0">You can change your answer any time in <b>👤 Me → 🙋 Teaching availability</b>.</p>');
  else if(k==='po')popBox('<div style="font-size:40px">🛡️</div><h3 style="margin:6px 0 4px">Are you on P&O duty on '+D+'?</h3><p class="muted" style="margin:0 0 14px;font-size:13px">'+((P.po.others||[]).length?'Already on P&O duty: <b>'+esc(P.po.others.join(', '))+'</b> – you can join.':'Nobody is on P&O duty yet.')+'</p>'+
@@ -220,6 +220,8 @@ function popNext(){var k=(S.popQ||[]).shift();if(!k){popClose();return}var P=S.d
  else if(k==='pc')popBox('<div style="font-size:40px">🤝</div><h3 style="margin:6px 0 4px">Parent Council – '+D+'</h3><p style="margin:0 0 14px">'+P.pc.open.length+' dut'+(P.pc.open.length>1?'ies are':'y is')+' still open: <b>'+esc(P.pc.open.join(', '))+'</b></p>'+
   '<button class="btn" style="width:100%;margin-bottom:12px" onclick="popClose();S.popQ=[];go(\'pc\')">📋 Fill now</button><a href="#" onclick="popLaterGo(\'pc\');return false" style="font-size:14px">Later</a>');
  else popNext()}
+var COST={'Available':'✅ is teaching','Online only':'💻 online only','Not available':'❌ can\'t teach','':'⏳ hasn\'t answered'};
+function popCo(co){if(!co||!co.length)return '';return '<div style="text-align:left;background:#F4F5FA;border-radius:10px;padding:8px 10px;margin:0 0 14px;font-size:13px">'+co.map(function(g){return '<b>'+esc(g.cls)+'</b> – co-teacher'+(g.list.length>1?'s':'')+': '+g.list.map(function(x){return esc(x.name)+' '+(COST[x.status]||esc(x.status))}).join(' · ')}).join('<br>')+'</div>'}
 var POPWHERE={teach:'👤 Me → 🙋 Teaching availability',po:'👤 Me → 🛡️ P&O availability',pc:'🤝 Council → PC roster'};
 function popLaterGo(k){var P=S.data.pop;popSetLater(k+'|'+P.date);var n=popDays(P.date),last=k==='teach'?n<=2:n<=1;
  toastL(last?'👍 OK. Please do it by '+(k==='teach'?'today 18:00':'today')+' – any time in '+POPWHERE[k]+'.':'👍 OK, we\'ll remind you again tomorrow. You can do it any time in '+POPWHERE[k]+'.');popNext()}
