@@ -167,10 +167,12 @@ function initG(){if(!(window.google&&google.accounts&&google.accounts.id)){setTi
 function doLogout(){call('logout',S.token);S.token='';S.data=null;localStorage.removeItem('erhts_tok');localStorage.removeItem('erhts_boot');showLogin()}
 
 /* ---------- shell ---------- */
-function load(date){flushAS();var key='erhts_boot';
+/* v74b: a remembered date that is already past moves on to the next school Saturday (unless someone picked that past date on purpose) */
+function curD(){if(!S.pinD&&S.date&&S.date<todayS()){var n=((S.data&&S.data.dates)||[]).filter(function(x){return x>=todayS()})[0];S.date=n||null}return S.date}
+function load(date){flushAS();var key='erhts_boot';if(date&&!S.pinD&&date<todayS())date=null;
  if(!date&&!S.data){try{var c=JSON.parse(localStorage.getItem(key)||'null');if(c&&c.user){S.data=c;S.date=c.date;$('hdr').style.display='flex';$('who').textContent=c.user.name;fixView(c);nav();render();S.stale=true}}catch(e){}}
  if(!S.data)$('app').innerHTML='<div class="spin">Loading…</div>';
- return call('bootstrap',S.token,date||S.date).then(function(d){var first=!S.data||S.stale;S.curDate=(d.dates||[]).filter(function(x){return x>=todayS()})[0]||S.curDate||d.date;S.data=d;S.date=d.date;S.stale=false;S.rost={};
+ return call('bootstrap',S.token,date||curD()).then(function(d){var first=!S.data||S.stale;S.curDate=(d.dates||[]).filter(function(x){return x>=todayS()})[0]||S.curDate||d.date;S.data=d;S.date=d.date;S.stale=false;S.rost={};
   try{localStorage.setItem(key,JSON.stringify(d))}catch(e){}
   $('hdr').style.display='flex';$('who').textContent=d.user.name;document.querySelector('header .s').textContent='School app · '+syear(d.date);if(location.hash.indexOf('#book=')===0&&d.user.canLib){S.libOpen=libCode(location.hash);history.replaceState(null,'',location.pathname);S.view='lib';first=true}setTimeout(loginConsent,400);fixView(d);nav();
   if(['home','avail','plan','people','kids'].indexOf(S.view)>=0||first&&S.view!=='mark')render();
@@ -204,12 +206,12 @@ function bsOpen(gs){var s=$('bsheet');s.innerHTML='<div class="sh"><div class="h
 function bsClose(){var s=$('bsheet');if(s){s.classList.remove('show');s.innerHTML=''}}
 function navOpen(i){var d=$('dd'+i),was=d.classList.contains('show');document.querySelectorAll('nav .dd').forEach(function(x){x.classList.remove('show')});if(!was)d.classList.add('show')}
 document.addEventListener('click',function(){document.querySelectorAll('nav .dd.show').forEach(function(x){x.classList.remove('show')})});
-function go(v){flushAS();S.asSt='';S.asMsg='';var kd=S.keepDate;S.keepDate=false;var re=!kd&&S.curDate&&S.date&&S.date!==S.curDate&&v!=='mark';var show=function(){S.view=v;nav();if(re){S.date=S.curDate;load(S.curDate).then(function(){render()})}else render()};if(PROT[v]){gate(v,'',show);return}show()}
+function go(v){flushAS();S.asSt='';S.asMsg='';var kd=S.keepDate;S.keepDate=false;var re=!kd&&S.curDate&&S.date&&S.date!==S.curDate&&v!=='mark';var show=function(){S.view=v;nav();if(re){S.pinD=false;S.date=S.curDate;load(S.curDate).then(function(){render()})}else render()};if(PROT[v]){gate(v,'',show);return}show()}
 function syear(d){var y=+d.slice(0,4),m=+d.slice(5,7),s=m>=9?y:y-1;return s+'-'+String(s+1).slice(2)}
 function noteOf(d){return (S.data.notes||{})[d]||''}
 function dateSel(sel,past){sel=sel||S.date;var t=todayS(),g={};S.data.dates.forEach(function(d){if(past&&d>t)return;(g[syear(d)]=g[syear(d)]||[]).push(d)});
- return '<select onchange="load(this.value)">'+Object.keys(g).sort().map(function(y){return '<optgroup label="School year '+y+'">'+g[y].map(function(d){return '<option value="'+d+'"'+(d===sel?' selected':'')+'>'+fmt(d)+(noteOf(d)?' – '+esc(noteOf(d)):'')+'</option>'}).join('')+'</optgroup>'}).join('')+'</select>'}
-function dateBar(){var b=$('datebar');if(!b){var a=$('app');if(!a)return;b=document.createElement('div');b.id='datebar';a.parentNode.insertBefore(b,a)}var on=S.curDate&&S.date&&S.date!==S.curDate&&S.view!=='mark'&&S.data&&S.data.user;b.innerHTML=on?'<div style="max-width:1100px;margin:8px auto 0;padding:7px 12px;border-radius:10px;background:#FFF6DD;color:#8A6100;font-size:14px">📅 Viewing '+fmt(S.date)+' · <a href="#" onclick="load(S.curDate).then(function(){render()});return false">↩ back to this Saturday ('+fmt(S.curDate).replace(/ \d{4}$/,'')+')</a></div>':''}
+ return '<select onchange="S.pinD=this.value<todayS();load(this.value)">'+Object.keys(g).sort().map(function(y){return '<optgroup label="School year '+y+'">'+g[y].map(function(d){return '<option value="'+d+'"'+(d===sel?' selected':'')+'>'+fmt(d)+(noteOf(d)?' – '+esc(noteOf(d)):'')+'</option>'}).join('')+'</optgroup>'}).join('')+'</select>'}
+function dateBar(){var b=$('datebar');if(!b){var a=$('app');if(!a)return;b=document.createElement('div');b.id='datebar';a.parentNode.insertBefore(b,a)}var on=S.curDate&&S.date&&S.date!==S.curDate&&S.view!=='mark'&&S.data&&S.data.user;b.innerHTML=on?'<div style="max-width:1100px;margin:8px auto 0;padding:7px 12px;border-radius:10px;background:#FFF6DD;color:#8A6100;font-size:14px">📅 Viewing '+fmt(S.date)+' · <a href="#" onclick="S.pinD=false;load(S.curDate).then(function(){render()});return false">↩ back to this Saturday ('+fmt(S.curDate).replace(/ \d{4}$/,'')+')</a></div>':''}
 function render(){setTimeout(dateBar,0);({home:vHome,avail:vAvail,mark:vMark,dash:vDash,plan:vPlan,agrid:vGrid,msg:vMsg,people:vPeople,stud:vStud,tdash:vTDash,cls:vCls,cal:vCal,pc:vPC,pcm:vPCM,hw:vHW,hwc:vHWC,kids:vKids,vol:vVol,aduty:vADuty,prof:vProf,pcd:vPCD,pcal:vPCal,late:vLate,lib:vLib,alog:vALog,wmck:vWck,miss:vMiss,fam:vFam,dutyrep:vDutyRep})[S.view]()}
 
 /* ---------- teacher home ---------- */
@@ -260,7 +262,7 @@ function vMiss(){$('app').innerHTML='<div class="spin">Loading…</div>';call('a
  var h='<div class="card"><h2 style="margin:0">📋 Missing attendance</h2><div class="muted">School Saturdays so far. ✅ every child has an entry · ⚠️ partly marked · ❌ nothing marked. Tap ❌/⚠️ to open that Saturday.</div></div><div class="card" style="overflow-x:auto"><table><tr><th>Class</th>'+D.map(function(d){return '<th style="text-align:center">'+fmt(d).replace(/^\w+, /,'').replace(/ \d{4}$/,'')+'</th>'}).join('')+'<th>Not complete</th></tr>';
  r.classes.filter(function(c){return c.n}).forEach(function(c){var n=0;h+='<tr><td><b>'+esc(c.cls)+'</b> <span class="muted" style="font-size:12px">('+c.n+')</span></td>'+D.map(function(d){var k=c.have[d]||0;if(k>=c.n)return '<td style="text-align:center">✅</td>';n++;return '<td style="text-align:center"><a href="#" title="'+(k?k+' of '+c.n+' marked':'Nothing marked')+'" onclick="missGo(\''+d+'\');return false">'+(k?'⚠️ <span style="font-size:11px">'+k+'/'+c.n+'</span>':'❌')+'</a></td>'}).join('')+'<td style="text-align:center"><b'+(n?' style="color:#c0392b"':'')+'>'+n+'</b></td></tr>'});
  $('app').innerHTML=h+'</table></div>'})}
-function missGo(d){S.date=d;S.keepDate=true;load(d);go('home');toast('Showing '+fmt(d)+' – tap the class in the attendance card to fill it in')}
+function missGo(d){S.pinD=true;S.date=d;S.keepDate=true;load(d);go('home');toast('Showing '+fmt(d)+' – tap the class in the attendance card to fill it in')}
 
 /* ---------- mark attendance ---------- */
 function openMark(sid){flushAS();S.asSt='';S.asMsg='';S.sid=sid;S.view='mark';nav();var pre=S.rost&&S.rost[sid];
@@ -532,7 +534,7 @@ function al(t,arr,f){return '<p style="margin:8px 0 4px"><b>'+t+'</b> <span clas
 /* ---------- Saturday plan (M3) ---------- */
 function vPlan(){var d=S.data;S.edit=JSON.parse(JSON.stringify(d.plan));S.planInit=true;drawPlan();planFresh()}
 /* reload the plan from the server (availability may have changed) unless the admin is in the middle of an edit */
-function planFresh(){if(S.planBusy)return;S.planBusy=true;CALLQ=true;var date=S.date;call('bootstrap',S.token,date).then(function(d){S.planBusy=false;if(S.date!==date)return;var ed=S.edit;S.data=d;try{localStorage.setItem('erhts_boot',JSON.stringify(d))}catch(e){}
+function planFresh(){if(S.planBusy)return;S.planBusy=true;CALLQ=true;var date=curD();call('bootstrap',S.token,date).then(function(d){S.planBusy=false;if(S.date!==date)return;var ed=S.edit;S.data=d;try{localStorage.setItem('erhts_boot',JSON.stringify(d))}catch(e){}
  var a=document.activeElement,busy=a&&a.closest&&a.closest('#app')&&/SELECT|INPUT|TEXTAREA/.test(a.tagName);
  if(S.view==='plan'&&!asPending()&&!busy){S.edit=JSON.parse(JSON.stringify(d.plan));S.planInit=true;drawPlan()}else S.edit=ed},function(){S.planBusy=false})}
 function drawPlan(){if(S.planInit)S.planInit=false;else planAuto();var d=S.data,teachers=d.people.filter(function(p){return isStaff(p)&&p.active!==false&&String(p.active).toUpperCase()!=='FALSE'});
@@ -561,7 +563,7 @@ function combine(){var idx=[].slice.call(document.querySelectorAll('#cb .chip.on
 function splitS(i){var s=S.edit[i];var parts=s.classes.map(function(c){return {id:'',classes:[c],teachers:[],mode:'In class',room:'',note:'',manual:false}});S.edit.splice.apply(S.edit,[i,1].concat(parts));drawPlan()}
 function planAuto(){var date=S.date,ed=S.edit;S.planSaved=true;autosave('plan',function(){return call('savePlan',S.token,date,JSON.parse(JSON.stringify(ed))).then(function(p){if(S.date===date)S.data.plan=p;quietBoot();setTimeout(function(){if(S.view==='plan'&&S.date===date&&!asPending()){S.edit=JSON.parse(JSON.stringify(p));S.planInit=true;drawPlan()}},50)})})}
 function savePl(){planAuto()}
-function quietBoot(){clearTimeout(S.qbT);S.qbT=setTimeout(function(){CALLQ=true;call('bootstrap',S.token,S.date).then(function(d){var ed=S.edit;S.data=d;try{localStorage.setItem('erhts_boot',JSON.stringify(d))}catch(e){}S.edit=ed})},1500)}
+function quietBoot(){clearTimeout(S.qbT);S.qbT=setTimeout(function(){CALLQ=true;call('bootstrap',S.token,curD()).then(function(d){var ed=S.edit;S.data=d;try{localStorage.setItem('erhts_boot',JSON.stringify(d))}catch(e){}S.edit=ed})},1500)}
 
 /* ---------- Saturday helpers (sign up) ---------- */
 function vVol(){$('app').innerHTML='<div class="spin">Loading…</div>';call('volData',S.token).then(function(r){S.vol=r;drawVol()})}
@@ -633,7 +635,7 @@ function drawFam(){var r=S.fam,f=S.famF||'all',c=S.famC||'',q=(S.famQ||'').toLow
 
 /* home auto-refresh: every 60 s while Home is open and visible */
 function homeRefresh(){if(S.token&&S.view==='plan'&&document.visibilityState==='visible')return planFresh();if(S.token&&S.view==='kids')return kidsRefresh(false);if(!S.token||S.view!=='home'||document.visibilityState!=='visible'||S.hrBusy)return;S.hrBusy=true;CALLQ=true;
- call('bootstrap',S.token,S.date).then(function(d){S.hrBusy=false;var ed=S.edit;S.data=d;S.edit=ed;try{localStorage.setItem('erhts_boot',JSON.stringify(d))}catch(e){}if(S.view==='home')render()},function(){S.hrBusy=false})}
+ call('bootstrap',S.token,curD()).then(function(d){S.hrBusy=false;var ed=S.edit;S.data=d;S.edit=ed;try{localStorage.setItem('erhts_boot',JSON.stringify(d))}catch(e){}if(S.view==='home')render()},function(){S.hrBusy=false})}
 setInterval(homeRefresh,60000);
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')homeRefresh()});
 /* v74: parents' page refreshes itself (every 2 min while open, and when the app comes back to the front) */
@@ -811,7 +813,7 @@ function pcCard(){var d=S.data,l=d.pcToday||[],mine=d.pcMine||[];if(!l.length&&!
  h+=any?'<table>'+l.map(function(x){return '<tr><td class="nw" style="vertical-align:top">'+(DICON[x.duty]||'•')+' <b>'+esc(x.duty)+'</b></td><td>'+(x.primary?esc(x.primary.name)+(x.primary.fam?' <span class="muted">('+esc(x.primary.fam)+')</span>':'')+telA(x.primary):'<span class="pill A">not set</span>')+(x.secondary?'<div class="muted">backup: '+esc(x.secondary.name)+(x.secondary.fam?' ('+esc(x.secondary.fam)+')':'')+telA(x.secondary)+'</div>':'')+(x.note?'<div class="muted">📝 '+esc(x.note)+'</div>':'')+((x.helpers||[]).length?'<div class="muted">🙋 Helpers: '+x.helpers.map(function(hh){return esc(hh.name)+(hh.note?' ('+esc(hh.note)+')':'')}).join(', ')+'</div>':'')+'</td></tr>'}).join('')+'</table>':'<p class="muted">The PC roster for this Saturday is not filled yet.</p>';
  if(mine.length)h+='<div style="margin-top:10px;padding:8px 10px;background:var(--onb);border-radius:10px"><b>Your PC duties:</b> '+mine.map(function(m){return fmt(m.date).replace(/ \d{4}$/,'')+' – '+esc(m.duty)+' ('+m.as.toLowerCase()+')'}).join(' · ')+'</div>';
  return h+'</div>'}
-function vPC(y){$('app').innerHTML='<div class="spin">Loading PC roster…</div>';call('pcData',S.token,y||S.pcY||'').then(function(r){S.pcd=r;S.pcY=r.year;var today=new Date().toISOString().slice(0,10);if(!S.pcDate||r.dates.indexOf(S.pcDate)<0)S.pcDate=r.dates.filter(function(x){return x>=today})[0]||r.dates[0];drawPC()})}
+function vPC(y){$('app').innerHTML='<div class="spin">Loading PC roster…</div>';call('pcData',S.token,y||S.pcY||'').then(function(r){S.pcd=r;S.pcY=r.year;var today=todayS();if(!S.pcDate||r.dates.indexOf(S.pcDate)<0||S.pcDate<today)S.pcDate=r.dates.filter(function(x){return x>=today})[0]||r.dates[0];drawPC()})}
 function pcOpt(sel,members){var cnt=(S.pcd&&S.pcd.count)||{},n=function(m){return (cnt[m.id]||0)+(m.alias?(cnt[m.alias]||0):0)},ok=members.filter(function(m){return m.active||m.id===sel||m.alias===sel}),G={},order=(S.data.classNames||[]).slice();
  ok.forEach(function(m){var g=(m.cls&&m.cls[0])||'Other helpers';if(order.indexOf(g)<0)order.push(g);(G[g]=G[g]||[]).push(m)});
  return '<option value="">—</option>'+order.filter(function(g){return G[g]}).map(function(g){return '<optgroup label="'+esc(g)+'">'+G[g].sort(function(a,b){return (n(a)-n(b))||(a.name<b.name?-1:1)}).map(function(m){var on=m.id===sel||(m.alias&&m.alias===sel);return '<option value="'+esc(on?sel:m.id)+'"'+(on?' selected':'')+'>'+esc(m.name)+(m.line?' – '+esc(m.line):'')+' · '+(n(m)?(m.staff?'':'family ')+n(m)+'×':'not yet')+'</option>'}).join('')+'</optgroup>'}).join('')}
