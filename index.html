@@ -168,11 +168,36 @@ function doLogout(){call('logout',S.token);S.token='';S.data=null;localStorage.r
 
 /* ---------- shell ---------- */
 /* v74b: a remembered date that is already past moves on to the next school Saturday (unless someone picked that past date on purpose) */
+var APPV='2026-12-06b';
+function nextSat(){var t=todayS();return ((S.data&&S.data.dates)||[]).filter(function(x){return x>=t})[0]||S.curDate||S.date}
+/* v75: after 10 min without a tap (or with the phone locked / app in the background) the app
+   - reloads itself if a newer version is published,
+   - moves a left-over old Saturday to the current one, and
+   - asks (no cancel) when the user chose an old Saturday on purpose. Never while a form is open or something is unsaved. */
+var IDLE=600000;S.act=Date.now();
+['pointerdown','keydown','touchstart','wheel'].forEach(function(e){document.addEventListener(e,function(){S.act=Date.now()},{passive:true,capture:true})});
+function idleBusy(){var a=document.activeElement;return !!(($('modal')&&$('modal').innerHTML)||asPending()||(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value))}
+function idleCheck(){if(!S.token||!S.data||document.visibilityState!=='visible'||$('staleq')||S.idleRun)return;if(Date.now()-S.act<IDLE||idleBusy())return;
+ S.idleRun=true;S.act=Date.now();
+ fetch(location.pathname+'?av='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var APPV='([^']+)'/);return !!(m&&m[1]!==APPV)},function(){return false})
+ .then(function(nv){S.idleRun=false;if(nv&&!idleBusy()){location.reload();return}dateCheck()})}
+function dateCheck(){var t=todayS(),cur=nextSat();
+ if(S.view==='pc'&&S.pcDate&&S.pcDate<t&&S.pcd){var pc=(S.pcd.dates||[]).filter(function(x){return x>=t})[0];if(pc)staleQ(S.pcDate,pc,'pc');return}
+ if(!S.date||S.date>=t||!cur||cur===S.date)return;
+ if(S.pinD)staleQ(S.date,cur,'main');else{S.date=cur;load(cur).then(function(){render()})}}
+function staleQ(old,cur,k){var d=document.createElement('div');d.id='staleq';
+ d.innerHTML='<div style="position:fixed;inset:0;background:rgba(20,25,60,.55);z-index:60;display:flex;align-items:center;justify-content:center;padding:16px"><div class="card" style="max-width:420px;width:100%;margin:0;text-align:center"><div style="font-size:40px">⏪</div><h3 style="margin:6px 0">You are looking at an old Saturday</h3><p class="muted" style="margin:0 0 14px">'+fmt(old)+'</p><button class="btn" style="width:100%;margin-bottom:8px" onclick="staleGo(\''+cur+'\',\''+k+'\')">👉 Go to '+fmt(cur)+'</button><button class="btn sec" style="width:100%" onclick="staleStay()">Stay on '+fmt(old)+'</button></div></div>';
+ document.body.appendChild(d)}
+function staleOff(){var d=$('staleq');if(d)d.remove();S.act=Date.now()}
+function staleGo(cur,k){staleOff();if(k==='pc'){S.pcDate=cur;drawPC();return}S.pinD=false;S.date=cur;load(cur).then(function(){render()})}
+function staleStay(){staleOff()}
+setInterval(idleCheck,30000);
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')setTimeout(idleCheck,1500)});
 function curD(){if(!S.pinD&&S.date&&S.date<todayS()){var n=((S.data&&S.data.dates)||[]).filter(function(x){return x>=todayS()})[0];S.date=n||null}return S.date}
 function load(date){flushAS();var key='erhts_boot';if(date&&!S.pinD&&date<todayS())date=null;
  if(!date&&!S.data){try{var c=JSON.parse(localStorage.getItem(key)||'null');if(c&&c.user){S.data=c;S.date=c.date;$('hdr').style.display='flex';$('who').textContent=c.user.name;fixView(c);nav();render();S.stale=true}}catch(e){}}
  if(!S.data)$('app').innerHTML='<div class="spin">Loading…</div>';
- return call('bootstrap',S.token,date||curD()).then(function(d){var first=!S.data||S.stale;S.curDate=(d.dates||[]).filter(function(x){return x>=todayS()})[0]||S.curDate||d.date;S.data=d;S.date=d.date;S.stale=false;S.rost={};
+ return call('bootstrap',S.token,date||curD(),{v:APPV,pin:!!S.pinD}).then(function(d){var first=!S.data||S.stale;S.curDate=(d.dates||[]).filter(function(x){return x>=todayS()})[0]||S.curDate||d.date;S.data=d;S.date=d.date;S.stale=false;S.rost={};
   try{localStorage.setItem(key,JSON.stringify(d))}catch(e){}
   $('hdr').style.display='flex';$('who').textContent=d.user.name;document.querySelector('header .s').textContent='School app · '+syear(d.date);if(location.hash.indexOf('#book=')===0&&d.user.canLib){S.libOpen=libCode(location.hash);history.replaceState(null,'',location.pathname);S.view='lib';first=true}setTimeout(loginConsent,400);fixView(d);nav();
   if(['home','avail','plan','people','kids'].indexOf(S.view)>=0||first&&S.view!=='mark')render();
@@ -206,7 +231,7 @@ function bsOpen(gs){var s=$('bsheet');s.innerHTML='<div class="sh"><div class="h
 function bsClose(){var s=$('bsheet');if(s){s.classList.remove('show');s.innerHTML=''}}
 function navOpen(i){var d=$('dd'+i),was=d.classList.contains('show');document.querySelectorAll('nav .dd').forEach(function(x){x.classList.remove('show')});if(!was)d.classList.add('show')}
 document.addEventListener('click',function(){document.querySelectorAll('nav .dd.show').forEach(function(x){x.classList.remove('show')})});
-function go(v){flushAS();S.asSt='';S.asMsg='';var kd=S.keepDate;S.keepDate=false;var re=!kd&&S.curDate&&S.date&&S.date!==S.curDate&&v!=='mark';var show=function(){S.view=v;nav();if(re){S.pinD=false;S.date=S.curDate;load(S.curDate).then(function(){render()})}else render()};if(PROT[v]){gate(v,'',show);return}show()}
+function go(v){flushAS();S.asSt='';S.asMsg='';var kd=S.keepDate;S.keepDate=false;S.curDate=nextSat();if(v==='pc'&&!kd)S.pcDate=null;var re=!kd&&S.curDate&&S.date&&S.date!==S.curDate&&v!=='mark';var show=function(){S.view=v;nav();if(re){S.pinD=false;S.date=S.curDate;load(S.curDate).then(function(){render()})}else render()};if(PROT[v]){gate(v,'',show);return}show()}
 function syear(d){var y=+d.slice(0,4),m=+d.slice(5,7),s=m>=9?y:y-1;return s+'-'+String(s+1).slice(2)}
 function noteOf(d){return (S.data.notes||{})[d]||''}
 function dateSel(sel,past){sel=sel||S.date;var t=todayS(),g={};S.data.dates.forEach(function(d){if(past&&d>t)return;(g[syear(d)]=g[syear(d)]||[]).push(d)});
@@ -534,7 +559,7 @@ function al(t,arr,f){return '<p style="margin:8px 0 4px"><b>'+t+'</b> <span clas
 /* ---------- Saturday plan (M3) ---------- */
 function vPlan(){var d=S.data;S.edit=JSON.parse(JSON.stringify(d.plan));S.planInit=true;drawPlan();planFresh()}
 /* reload the plan from the server (availability may have changed) unless the admin is in the middle of an edit */
-function planFresh(){if(S.planBusy)return;S.planBusy=true;CALLQ=true;var date=curD();call('bootstrap',S.token,date).then(function(d){S.planBusy=false;if(S.date!==date)return;var ed=S.edit;S.data=d;try{localStorage.setItem('erhts_boot',JSON.stringify(d))}catch(e){}
+function planFresh(){if(S.planBusy)return;S.planBusy=true;CALLQ=true;var date=curD();call('bootstrap',S.token,date,{v:APPV,pin:!!S.pinD}).then(function(d){S.planBusy=false;if(S.date!==date)return;var ed=S.edit;S.data=d;try{localStorage.setItem('erhts_boot',JSON.stringify(d))}catch(e){}
  var a=document.activeElement,busy=a&&a.closest&&a.closest('#app')&&/SELECT|INPUT|TEXTAREA/.test(a.tagName);
  if(S.view==='plan'&&!asPending()&&!busy){S.edit=JSON.parse(JSON.stringify(d.plan));S.planInit=true;drawPlan()}else S.edit=ed},function(){S.planBusy=false})}
 function drawPlan(){if(S.planInit)S.planInit=false;else planAuto();var d=S.data,teachers=d.people.filter(function(p){return isStaff(p)&&p.active!==false&&String(p.active).toUpperCase()!=='FALSE'});
@@ -563,7 +588,7 @@ function combine(){var idx=[].slice.call(document.querySelectorAll('#cb .chip.on
 function splitS(i){var s=S.edit[i];var parts=s.classes.map(function(c){return {id:'',classes:[c],teachers:[],mode:'In class',room:'',note:'',manual:false}});S.edit.splice.apply(S.edit,[i,1].concat(parts));drawPlan()}
 function planAuto(){var date=S.date,ed=S.edit;S.planSaved=true;autosave('plan',function(){return call('savePlan',S.token,date,JSON.parse(JSON.stringify(ed))).then(function(p){if(S.date===date)S.data.plan=p;quietBoot();setTimeout(function(){if(S.view==='plan'&&S.date===date&&!asPending()){S.edit=JSON.parse(JSON.stringify(p));S.planInit=true;drawPlan()}},50)})})}
 function savePl(){planAuto()}
-function quietBoot(){clearTimeout(S.qbT);S.qbT=setTimeout(function(){CALLQ=true;call('bootstrap',S.token,curD()).then(function(d){var ed=S.edit;S.data=d;try{localStorage.setItem('erhts_boot',JSON.stringify(d))}catch(e){}S.edit=ed})},1500)}
+function quietBoot(){clearTimeout(S.qbT);S.qbT=setTimeout(function(){CALLQ=true;call('bootstrap',S.token,curD(),{v:APPV,pin:!!S.pinD}).then(function(d){var ed=S.edit;S.data=d;try{localStorage.setItem('erhts_boot',JSON.stringify(d))}catch(e){}S.edit=ed})},1500)}
 
 /* ---------- Saturday helpers (sign up) ---------- */
 function vVol(){$('app').innerHTML='<div class="spin">Loading…</div>';call('volData',S.token).then(function(r){S.vol=r;drawVol()})}
@@ -635,7 +660,7 @@ function drawFam(){var r=S.fam,f=S.famF||'all',c=S.famC||'',q=(S.famQ||'').toLow
 
 /* home auto-refresh: every 60 s while Home is open and visible */
 function homeRefresh(){if(S.token&&S.view==='plan'&&document.visibilityState==='visible')return planFresh();if(S.token&&S.view==='kids')return kidsRefresh(false);if(!S.token||S.view!=='home'||document.visibilityState!=='visible'||S.hrBusy)return;S.hrBusy=true;CALLQ=true;
- call('bootstrap',S.token,curD()).then(function(d){S.hrBusy=false;var ed=S.edit;S.data=d;S.edit=ed;try{localStorage.setItem('erhts_boot',JSON.stringify(d))}catch(e){}if(S.view==='home')render()},function(){S.hrBusy=false})}
+ call('bootstrap',S.token,curD(),{v:APPV,pin:!!S.pinD}).then(function(d){S.hrBusy=false;var ed=S.edit;S.data=d;S.edit=ed;try{localStorage.setItem('erhts_boot',JSON.stringify(d))}catch(e){}if(S.view==='home')render()},function(){S.hrBusy=false})}
 setInterval(homeRefresh,60000);
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')homeRefresh()});
 /* v74: parents' page refreshes itself (every 2 min while open, and when the app comes back to the front) */
