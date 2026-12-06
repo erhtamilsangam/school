@@ -119,7 +119,7 @@ function call0(fn){var args=[].slice.call(arguments,1);return fetch(API,{method:
  .then(function(r){return r.json()},function(){toast('⚠️ No internet connection');throw new Error('offline')})
  .then(function(r){if(r.ok)return r.data;var m=r.error||'Error';if(m.indexOf('LOGIN')>=0){S.token='';S.data=null;localStorage.removeItem('erhts_tok');localStorage.removeItem('erhts_boot');showLogin();}else{toast('⚠️ '+m);}throw new Error(m)})}
 var ATT_NOTE='Attendance is missing for some past Saturdays. Teachers and admins are working to fix the data.';
-var WR=['addStudent','addParent','setDoorDuty','clearMark','saveMyProfile','saveFamily','volSignup','volCancel','saveAttendance','reportAbsence','cancelAbsence','setAvailability','savePlan','savePerson','saveClass','deleteClass','setStudentActive','setStudentClass','saveStudentParents','saveCalendarDates','deleteCalendarDate','savePCMember','saveDuty','saveRosterDay','hwSave','hwUpdate','hwDelete','onboardStudent','onboardStaff','offboardStaff','hwMark','lateMark','lateUndo','libIssue','libReturn','libAddBooks','libSetStatus'];
+var WR=['addStudent','addParent','setDoorDuty','clearMark','saveMyProfile','saveFamily','volSignup','volCancel','saveAttendance','reportAbsence','cancelAbsence','setAvailability','savePlan','savePerson','saveClass','deleteClass','setStudentActive','setStudentClass','saveStudentParents','saveCalendarDates','deleteCalendarDate','savePCMember','saveDuty','saveRosterDay','hwSave','hwUpdate','hwDelete','onboardStudent','onboardStaff','offboardStaff','setPoAvail','setMyDoor','hwMark','lateMark','lateUndo','libIssue','libReturn','libAddBooks','libSetStatus'];
 var BZ={n:0,w:0,fl:{},slow:null},CALLQ=false,LASTBTN=null;
 document.addEventListener('click',function(e){var b=e.target&&e.target.closest?e.target.closest('button'):null;LASTBTN=b?{el:b,t:Date.now()}:null},true);
 function busyShow(){var tb=$('topbar'),bz=$('busy');if(!tb)return;tb.style.display=BZ.n?'block':'none';
@@ -168,7 +168,7 @@ function doLogout(){call('logout',S.token);S.token='';S.data=null;localStorage.r
 
 /* ---------- shell ---------- */
 /* v74b: a remembered date that is already past moves on to the next school Saturday (unless someone picked that past date on purpose) */
-var APPV='2026-12-06c';
+var APPV='2026-12-06d';
 function nextSat(){var t=todayS();return ((S.data&&S.data.dates)||[]).filter(function(x){return x>=t})[0]||S.curDate||S.date}
 /* v75: after 10 min without a tap (or with the phone locked / app in the background) the app
    - reloads itself if a newer version is published,
@@ -177,7 +177,7 @@ function nextSat(){var t=todayS();return ((S.data&&S.data.dates)||[]).filter(fun
 var IDLE=600000;S.act=Date.now();
 ['pointerdown','keydown','touchstart','wheel'].forEach(function(e){document.addEventListener(e,function(){S.act=Date.now()},{passive:true,capture:true})});
 function idleBusy(){var a=document.activeElement;return !!(($('modal')&&$('modal').innerHTML)||asPending()||(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value))}
-function idleCheck(){if(!S.token||!S.data||document.visibilityState!=='visible'||$('staleq')||S.idleRun)return;if(Date.now()-S.act<IDLE||idleBusy())return;
+function idleCheck(){if(!S.token||!S.data||document.visibilityState!=='visible'||$('staleq')||$('popq')||S.idleRun)return;if(Date.now()-S.act<IDLE||idleBusy())return;
  S.idleRun=true;S.act=Date.now();
  fetch(location.pathname+'?av='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var APPV='([^']+)'/);return !!(m&&m[1]!==APPV)},function(){return false})
  .then(function(nv){S.idleRun=false;if(nv&&!idleBusy()){location.reload();return}dateCheck()})}
@@ -193,11 +193,56 @@ function staleGo(cur,k){staleOff();if(k==='pc'){S.pcDate=cur;drawPC();return}S.p
 function staleStay(){staleOff()}
 setInterval(idleCheck,30000);
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')setTimeout(idleCheck,1500)});
+
+/* ---------- v77: reminder popups for the coming school Saturday (teacher / P&O / PC admin) ----------
+   Shown when the app is opened or comes back to the front, never while something is being typed or a window is open.
+   "Later" = again tomorrow (remembered on this phone). Answers go into the normal lists (Teaching availability, Admin duty, P&O availability). */
+function popDays(d){var a=new Date(todayS()+'T12:00:00'),b=new Date(d+'T12:00:00');return Math.round((b-a)/864e5)}
+function popLater(k){try{var m=JSON.parse(localStorage.getItem('erhts_later')||'{}');return m[k]===todayS()}catch(e){return false}}
+function popSetLater(k){try{var m=JSON.parse(localStorage.getItem('erhts_later')||'{}');m[k]=todayS();localStorage.setItem('erhts_later',JSON.stringify(m))}catch(e){}}
+function popSteps(){var P=S.data&&S.data.pop;if(!P||!P.date)return [];var n=popDays(P.date),h=new Date().getHours(),st=[];
+ if(P.teach&&!P.teach.answer&&n>=2&&n<=5&&!(n===2&&h>=18)&&!popLater('teach|'+P.date))st.push('teach');
+ if(P.po&&!P.po.answer&&!P.po.onDuty&&!P.po.hasDoor&&n>=1&&n<=5&&!popLater('po|'+P.date))st.push('po');
+ if(P.pc&&(P.pc.open||[]).length&&n>=1&&n<=5&&!popLater('pc|'+P.date))st.push('pc');return st}
+function popCheck(){if(!S.token||!S.data||S.data.user.parentOnly||document.visibilityState!=='visible'||$('popq')||$('staleq')||idleBusy())return;S.popQ=popSteps();popNext()}
+function popBox(inner){var d=$('popq');if(!d){d=document.createElement('div');d.id='popq';document.body.appendChild(d)}
+ d.innerHTML='<div style="position:fixed;inset:0;background:rgba(20,25,60,.55);z-index:58;display:flex;align-items:center;justify-content:center;padding:16px"><div class="card" style="max-width:420px;width:100%;margin:0;text-align:center">'+inner+'</div></div>'}
+function popClose(){var d=$('popq');if(d)d.remove()}
+function popNext(){var k=(S.popQ||[]).shift();if(!k){popClose();return}var P=S.data.pop,D=fmt(P.date).replace(/ \d{4}$/,'');
+ if(k==='teach')popBox('<div style="font-size:40px">📚</div><h3 style="margin:6px 0 4px">Are you teaching on '+D+'?</h3><p class="muted" style="margin:0 0 14px;font-size:13px">Please answer by <b>Thursday 18:00</b> so the plan for your class is ready.</p>'+
+  '<button class="btn" style="width:100%;margin-bottom:8px" onclick="popTeach(\'Available\')">✅ Yes, I\'m teaching</button><button class="btn sec" style="width:100%;margin-bottom:8px" onclick="popTeach(\'Online only\')">💻 Online only</button><button class="btn sec" style="width:100%;margin-bottom:12px;color:var(--no);border-color:var(--no)" onclick="popTeach(\'Not available\')">❌ No, I can\'t teach</button>'+
+  '<a href="#" onclick="popLaterGo(\'teach\');return false" style="font-size:14px">Later</a><p class="muted" style="font-size:12px;margin:12px 0 0">You can change your answer any time in <b>👤 Me → 🙋 Teaching availability</b>.</p>');
+ else if(k==='po')popBox('<div style="font-size:40px">🛡️</div><h3 style="margin:6px 0 4px">Are you on P&O duty on '+D+'?</h3><p class="muted" style="margin:0 0 14px;font-size:13px">'+((P.po.others||[]).length?'Already on P&O duty: <b>'+esc(P.po.others.join(', '))+'</b> – you can join.':'Nobody is on P&O duty yet.')+'</p>'+
+  '<button class="btn" style="width:100%;margin-bottom:8px" onclick="popPo(\'Yes\')">✅ Yes, I\'m on P&O duty</button><button class="btn sec" style="width:100%;margin-bottom:12px;color:var(--no);border-color:var(--no)" onclick="popPo(\'No\')">❌ No, I can\'t come</button>'+
+  '<a href="#" onclick="popLaterGo(\'po\');return false" style="font-size:14px">Later</a><p class="muted" style="font-size:12px;margin:12px 0 0">You can change your answer any time in <b>👤 Me → 🛡️ P&O availability</b>.</p>');
+ else if(k==='door'){var dr=P.po.door||{},row=function(kk,lab){var x=dr[kk];return '<label style="display:block;text-align:left;padding:9px;border:1px solid #ddd;border-radius:9px;margin-bottom:6px'+(x&&!x.mine?';opacity:.5':'')+'"><input type="checkbox" id="pd'+kk+'"'+(x?(x.mine?' checked':' disabled'):'')+'> '+lab+(x&&!x.mine?' <span class="muted">– taken by '+esc(x.name)+'</span>':x&&x.mine?' <span class="muted">– you</span>':' <span class="muted">– free</span>')+'</label>'};
+  popBox('<div style="font-size:40px">🔑</div><h3 style="margin:6px 0 10px">Can you also do the school door?</h3>'+row('open','🔑 Door open')+row('close','🔒 Door close')+'<div class="row" style="margin-top:10px;justify-content:center"><button class="btn" onclick="popDoorSave()">💾 Save</button><button class="btn sec" onclick="popNext()">No door</button></div>')}
+ else if(k==='pc')popBox('<div style="font-size:40px">🤝</div><h3 style="margin:6px 0 4px">Parent Council – '+D+'</h3><p style="margin:0 0 14px">'+P.pc.open.length+' dut'+(P.pc.open.length>1?'ies are':'y is')+' still open: <b>'+esc(P.pc.open.join(', '))+'</b></p>'+
+  '<button class="btn" style="width:100%;margin-bottom:12px" onclick="popClose();S.popQ=[];go(\'pc\')">📋 Fill now</button><a href="#" onclick="popLaterGo(\'pc\');return false" style="font-size:14px">Later</a>');
+ else popNext()}
+var POPWHERE={teach:'👤 Me → 🙋 Teaching availability',po:'👤 Me → 🛡️ P&O availability',pc:'🤝 Council → PC roster'};
+function popLaterGo(k){var P=S.data.pop;popSetLater(k+'|'+P.date);var n=popDays(P.date),last=k==='teach'?n<=2:n<=1;
+ toastL(last?'👍 OK. Please do it by '+(k==='teach'?'today 18:00':'today')+' – any time in '+POPWHERE[k]+'.':'👍 OK, we\'ll remind you again tomorrow. You can do it any time in '+POPWHERE[k]+'.');popNext()}
+function toastL(t){var x=$('toast');x.textContent=t;x.style.display='block';clearTimeout(S.tlT);S.tlT=setTimeout(function(){x.style.display='none'},6000)}
+function popTeach(st){var P=S.data.pop;call('setAvailability',S.token,P.date,st).then(function(){P.teach.answer=st;(S.data.myAvailability=S.data.myAvailability||{})[P.date]=st;
+  if(st!=='Available')S.popQ=(S.popQ||[]).filter(function(x){return x!=='po'});toastL('✅ Saved – you can change it in '+POPWHERE.teach);if(S.view==='home'||S.view==='avail')render();popNext()},function(e){toast('⚠️ '+e.message)})}
+function popPo(a){var P=S.data.pop;call('setPoAvail',S.token,P.date,a).then(function(){P.po.answer=a;P.po.onDuty=a==='Yes';
+  if(a==='Yes'){var dr=P.po.door||{};if(!dr.open||!dr.close||dr.open.mine||dr.close.mine)S.popQ.unshift('door')}
+  toastL(a==='Yes'?'✅ You are on P&O duty – change it in '+POPWHERE.po:'✅ Saved – change it in '+POPWHERE.po);if(S.view==='home')load(S.date).then(function(){render()});popNext()},function(e){toast('⚠️ '+e.message)})}
+function popDoorSave(){var P=S.data.pop,dr=P.po.door||{},jobs=[];['open','close'].forEach(function(k){var c=$('pd'+k);if(!c||c.disabled)return;var mine=!!(dr[k]&&dr[k].mine);if(c.checked!==mine)jobs.push([k,c.checked])});
+ var run=function(){var j=jobs.shift();if(!j){toastL('✅ Saved');if(S.view==='home')load(S.date).then(function(){render()});popNext();return}call('setMyDoor',S.token,P.date,j[0],j[1]).then(run,function(e){toast('⚠️ '+e.message);popNext()})};run()}
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')setTimeout(popCheck,2500)});
+/* 👤 Me → 🛡️ P&O availability (like Teaching availability) */
+function vPoAv(){$('app').innerHTML='<div class="spin">Loading…</div>';call('myPoAvail',S.token).then(function(m){S.poav=m;drawPoAv()})}
+function drawPoAv(){var t=todayS(),h='<div class="card"><h2 style="margin:0">🛡️ P&O availability</h2><p class="muted"><b>Are you on P&O duty on these Saturdays?</b> “Yes” puts you on P&O duty (Planning → Admin duty), “No” takes you off.</p><table>';
+ S.data.dates.filter(function(x){return x>=t}).forEach(function(x){var v=S.poav[x]||'';h+='<tr><td class="nw">'+fmt(x)+(noteOf(x)?'<div class="muted">📅 '+esc(noteOf(x))+'</div>':'')+'</td><td>'+[['Yes','✅ Yes, on duty'],['No','❌ Can\'t come']].map(function(k){return '<span class="chip'+(v===k[0]?' on':'')+'" onclick="setPoAv(\''+x+'\',\''+k[0]+'\')">'+k[1]+'</span>'}).join('')+'</td></tr>'});
+ $('app').innerHTML=h+'</table></div>'}
+function setPoAv(d,a){S.poav[d]=a;drawPoAv();call('setPoAvail',S.token,d,a).then(function(r){S.poav=r.poAvail;if(S.data.pop&&d===S.data.pop.date)S.data.pop=r.pop;toast('Saved')},function(e){toast('⚠️ '+e.message);vPoAv()})}
 function curD(){if(!S.pinD&&S.date&&S.date<todayS()){var n=((S.data&&S.data.dates)||[]).filter(function(x){return x>=todayS()})[0];S.date=n||null}return S.date}
 function load(date){flushAS();var key='erhts_boot';if(date&&!S.pinD&&date<todayS())date=null;
  if(!date&&!S.data){try{var c=JSON.parse(localStorage.getItem(key)||'null');if(c&&c.user){S.data=c;S.date=c.date;$('hdr').style.display='flex';$('who').textContent=c.user.name;fixView(c);nav();render();S.stale=true}}catch(e){}}
  if(!S.data)$('app').innerHTML='<div class="spin">Loading…</div>';
- return call('bootstrap',S.token,date||curD(),{v:APPV,pin:!!S.pinD}).then(function(d){var first=!S.data||S.stale;S.curDate=(d.dates||[]).filter(function(x){return x>=todayS()})[0]||S.curDate||d.date;S.data=d;S.date=d.date;S.stale=false;S.rost={};
+ return call('bootstrap',S.token,date||curD(),{v:APPV,pin:!!S.pinD}).then(function(d){setTimeout(popCheck,2500);var first=!S.data||S.stale;S.curDate=(d.dates||[]).filter(function(x){return x>=todayS()})[0]||S.curDate||d.date;S.data=d;S.date=d.date;S.stale=false;S.rost={};
   try{localStorage.setItem(key,JSON.stringify(d))}catch(e){}
   $('hdr').style.display='flex';$('who').textContent=d.user.name;document.querySelector('header .s').textContent='School app · '+syear(d.date);if(location.hash.indexOf('#book=')===0&&d.user.canLib){S.libOpen=libCode(location.hash);history.replaceState(null,'',location.pathname);S.view='lib';first=true}setTimeout(loginConsent,400);fixView(d);nav();
   if(['home','avail','plan','people','kids'].indexOf(S.view)>=0||first&&S.view!=='mark')render();
@@ -212,7 +257,7 @@ function nav(){if(!PROT[S.view])wmOff();var u=S.data.user,G;
   ['📚 Library',u.canLib?[['lib','Library']]:[]],
   ['🤝 Parent council',u.pcadmin?[['pc','PC roster'],['fam','👪 Families'],['pcd','📊 Volunteer overview']]:[]],
   ['⚙️ Admin',u.admin?[['people','👥 People'],['stud','🎒 Students'],['cls','🏫 Classes'],['msg','💬 Messages'],].concat(u.datasec?[['alog','🔐 Access log'],['wmck','🔎 Check a picture']]:[]):[]],
-  ['👤 Me',((u.roles||[]).indexOf('teacher')>=0?[['avail','🙋 Teaching availability']]:[]).concat(u.admin?[['aduty','🛡️ Admin duty']]:[]).concat(u.parent?[['kids','👨‍👩‍👧 My children']]:[]).concat([['vol','🤲 Saturday helpers'],['prof','👤 My profile']])]]}
+  ['👤 Me',((u.roles||[]).indexOf('teacher')>=0?[['avail','🙋 Teaching availability']]:[]).concat((u.roles||[]).indexOf('po')>=0?[['poav','🛡️ P&O availability']]:[]).concat(u.admin?[['aduty','🛡️ Admin duty']]:[]).concat(u.parent?[['kids','👨‍👩‍👧 My children']]:[]).concat([['vol','🤲 Saturday helpers'],['prof','👤 My profile']])]]}
  G=G.filter(function(g){return g[1].length});var lab={};G.forEach(function(g){g[1].forEach(function(x){lab[x[0]]=x[1]})});
  S.G=G;bnav(G);
  $('nav').style.display='flex';$('nav').innerHTML=G.map(function(g,i){var on=g[1].some(function(x){return x[0]===S.view});
@@ -237,7 +282,7 @@ function noteOf(d){return (S.data.notes||{})[d]||''}
 function dateSel(sel,past){sel=sel||S.date;var t=todayS(),g={};S.data.dates.forEach(function(d){if(past&&d>t)return;(g[syear(d)]=g[syear(d)]||[]).push(d)});
  return '<select onchange="S.pinD=this.value<todayS();load(this.value)">'+Object.keys(g).sort().map(function(y){return '<optgroup label="School year '+y+'">'+g[y].map(function(d){return '<option value="'+d+'"'+(d===sel?' selected':'')+'>'+fmt(d)+(noteOf(d)?' – '+esc(noteOf(d)):'')+'</option>'}).join('')+'</optgroup>'}).join('')+'</select>'}
 function dateBar(){var b=$('datebar');if(!b){var a=$('app');if(!a)return;b=document.createElement('div');b.id='datebar';a.parentNode.insertBefore(b,a)}var on=S.curDate&&S.date&&S.date!==S.curDate&&S.view!=='mark'&&S.data&&S.data.user;b.innerHTML=on?'<div style="max-width:1100px;margin:8px auto 0;padding:7px 12px;border-radius:10px;background:#FFF6DD;color:#8A6100;font-size:14px">📅 Viewing '+fmt(S.date)+' · <a href="#" onclick="S.pinD=false;load(S.curDate).then(function(){render()});return false">↩ back to this Saturday ('+fmt(S.curDate).replace(/ \d{4}$/,'')+')</a></div>':''}
-function render(){setTimeout(dateBar,0);({home:vHome,avail:vAvail,mark:vMark,dash:vDash,plan:vPlan,agrid:vGrid,msg:vMsg,people:vPeople,stud:vStud,tdash:vTDash,cls:vCls,cal:vCal,pc:vPC,pcm:vPCM,hw:vHW,hwc:vHWC,kids:vKids,vol:vVol,aduty:vADuty,prof:vProf,pcd:vPCD,pcal:vPCal,late:vLate,lib:vLib,alog:vALog,wmck:vWck,miss:vMiss,fam:vFam,dutyrep:vDutyRep})[S.view]()}
+function render(){setTimeout(dateBar,0);({home:vHome,avail:vAvail,poav:vPoAv,mark:vMark,dash:vDash,plan:vPlan,agrid:vGrid,msg:vMsg,people:vPeople,stud:vStud,tdash:vTDash,cls:vCls,cal:vCal,pc:vPC,pcm:vPCM,hw:vHW,hwc:vHWC,kids:vKids,vol:vVol,aduty:vADuty,prof:vProf,pcd:vPCD,pcal:vPCal,late:vLate,lib:vLib,alog:vALog,wmck:vWck,miss:vMiss,fam:vFam,dutyrep:vDutyRep})[S.view]()}
 
 /* ---------- teacher home ---------- */
 function statLine(s){var t=s.stats;if(!t)return '';var ch=function(txt,bg,fg){return '<span style="display:inline-block;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:600;background:'+bg+';color:'+fg+';margin:6px 6px 0 0">'+txt+'</span>'};
@@ -711,7 +756,7 @@ function vPeople(){if(S.data.people.length&&S.data.people[0].kids===undefined){$
   L.forEach(function(p){var i=p._i,pa=String(p.active).toUpperCase()!=='FALSE';h+='<tr'+(pa?'':' style="opacity:.55"')+'><td class="nw muted">'+esc(p.tid||'')+'</td><td>'+esc(p.name)+((p.kids||[]).length?'<div class="muted" style="font-size:12px">👪 '+esc(p.kids.join(', '))+'</div>':'')+'</td><td class="muted">'+esc(p.email)+'</td><td>'+esc(p.role)+'</td><td class="nw">'+consCell(p)+'</td><td>'+esc(p.classes||'')+'</td><td><span class="pill '+(pa?'P':'X')+'">'+(pa?'Active':'Inactive')+'</span></td><td class="hm nw">'+(p.phone?esc(p.phone):p.phoneAuto?'<span class="muted" title="from their parent / PC record">'+esc(p.phoneAuto)+' *</span>':(/admin/.test(String(p.role))?'<span class="pill A">missing</span>':''))+'</td><td><button class="btn sec sm" onclick="editP('+i+')">Edit</button></td></tr>'})}
  h+='</table></div>';
  $('app').innerHTML=h}
-function formP(){return '<h3 id="pft" style="margin-top:0">Add a person</h3><div class="row"><input id="pn" placeholder="Name"><input id="pe" type="email" placeholder="email@gmail.com"><input id="pw" placeholder="WhatsApp e.g. +49 151 …"></div><p class="muted" style="margin-bottom:4px">Roles (tick one or more):</p><div id="pr"><span class="chip on" data-r="teacher" onclick="this.classList.toggle(\'on\')">Teacher</span><span class="chip" data-r="admin" onclick="this.classList.toggle(\'on\')">Admin</span><span class="chip" data-r="pc" onclick="this.classList.toggle(\'on\')">Parent council</span><span class="chip" data-r="pcadmin" onclick="this.classList.toggle(\'on\')">PC admin</span><span class="chip" data-r="libadmin" onclick="this.classList.toggle(\'on\')">Library admin</span>'+(S.data.user.datasec?'<span class="chip" data-r="datasec" onclick="this.classList.toggle(\'on\')">🔐 Data security</span>':'')+'</div>'+
+function formP(){return '<h3 id="pft" style="margin-top:0">Add a person</h3><div class="row"><input id="pn" placeholder="Name"><input id="pe" type="email" placeholder="email@gmail.com"><input id="pw" placeholder="WhatsApp e.g. +49 151 …"></div><p class="muted" style="margin-bottom:4px">Roles (tick one or more):</p><div id="pr"><span class="chip on" data-r="teacher" onclick="this.classList.toggle(\'on\')">Teacher</span><span class="chip" data-r="admin" onclick="this.classList.toggle(\'on\')">Admin</span><span class="chip" data-r="pc" onclick="this.classList.toggle(\'on\')">Parent council</span><span class="chip" data-r="pcadmin" onclick="this.classList.toggle(\'on\')">PC admin</span><span class="chip" data-r="libadmin" onclick="this.classList.toggle(\'on\')">Library admin</span><span class="chip" data-r="po" onclick="this.classList.toggle(\'on\')">🛡️ P&O</span>'+(S.data.user.datasec?'<span class="chip" data-r="datasec" onclick="this.classList.toggle(\'on\')">🔐 Data security</span>':'')+'</div>'+
  '<p class="muted">Classes:</p><div id="pc">'+(S.data.classNames||[]).map(function(c){return '<span class="chip" onclick="this.classList.toggle(\'on\')">'+c+'</span>'}).join('')+'</div>'+
  '<label class="muted"><input type="checkbox" id="pa" checked> Active</label><div class="row" style="margin-top:10px"><button class="btn" onclick="saveP()">💾 Save person</button><button class="btn sec" onclick="closeModal()">Cancel</button></div>'}
 
@@ -731,7 +776,7 @@ function onbStuSave(){var y=document.querySelector('input[name=obs]:checked').va
 function offbPick(){S.ofQ='';openModal('<h3 style="margin-top:0">📤 Offboard a student</h3><input id="ofq" placeholder="Search name, ID or class…" oninput="S.ofQ=this.value;offbPickList()" style="width:100%"><div id="ofl" style="max-height:45vh;overflow:auto;margin-top:6px"></div><button class="btn sec" style="margin-top:8px" onclick="closeModal()">Cancel</button>');offbPickList();$('ofq').focus()}
 function offbPickList(){var q=(S.ofQ||'').toLowerCase(),l=(S.studs||[]).filter(function(x){return x.active&&(!q||(x.name+' '+x.id+' '+x.cls).toLowerCase().indexOf(q)>=0)}).slice(0,40);
  $('ofl').innerHTML=l.map(function(x){return '<div onclick="offbForm(\''+x.id+'\')" style="cursor:pointer;padding:7px 9px;border:1px solid #ddd;border-radius:9px;margin-bottom:4px"><b>'+esc(x.name)+'</b> <span class="muted">· '+esc(x.cls)+' · '+esc(x.id)+'</span></div>'}).join('')||'<p class="muted">Nobody found.</p>'}
-var STAFF_R=[['teacher','👩‍🏫 Teacher'],['admin','🛡️ Admin'],['pcadmin','🤝 PC admin'],['libadmin','📚 Library admin']];
+var STAFF_R=[['teacher','👩‍🏫 Teacher'],['admin','⚙️ Admin'],['pcadmin','🤝 PC admin'],['libadmin','📚 Library admin'],['po','🛡️ P&O']];
 function onbStaffF(){S.osEx='';openModal('<h3 style="margin-top:0">➕ Onboard staff</h3><p style="margin:0 0 6px"><b>Is this person already a parent at the school?</b></p><label><input type="radio" name="osp" value="y" onchange="onbStaffMode()"> Yes – choose them from the parents</label><br><label><input type="radio" name="osp" value="n" checked onchange="onbStaffMode()"> No – new person</label>'+
  '<div id="ospy" style="display:none;margin-top:8px"><input id="osq" placeholder="Search parent name, email or child…" oninput="onbStaffList()" style="width:100%"><div id="osl" style="max-height:24vh;overflow:auto;margin-top:6px"></div></div>'+
  '<div id="ospn" class="row" style="margin-top:8px"><input id="osn" placeholder="Full name"><input id="ose" type="email" placeholder="name@gmail.com"><input id="osw" placeholder="WhatsApp e.g. +49 151 …"></div>'+
