@@ -168,7 +168,7 @@ function doLogout(){call('logout',S.token);S.token='';S.data=null;localStorage.r
 
 /* ---------- shell ---------- */
 /* v74b: a remembered date that is already past moves on to the next school Saturday (unless someone picked that past date on purpose) */
-var APPV='2026-12-08f';
+var APPV='2026-12-08g';
 function nextSat(){var t=todayS();return ((S.data&&S.data.dates)||[]).filter(function(x){return x>=t})[0]||S.curDate||S.date}
 /* v75: after 10 min without a tap (or with the phone locked / app in the background) the app
    - reloads itself if a newer version is published,
@@ -1243,12 +1243,12 @@ function psCut(x){var d=new Date(x+'T12:00:00');d.setDate(d.getDate()-1);d.setHo
 function psClosed(x){return new Date()>=psCut(x)}
 function psTagOf(c){var n=c.E+c.T+c.M;if(!n)return '';if(c.M/n>=.25)return 'O';if(c.E/n>=.6)return 'W';return 'A'}
 function psPill(t){return t&&PST[t]?'<span class="pill '+PST[t][1]+'" style="white-space:nowrap">'+PST[t][0]+'</span>':'<span class="pill" style="background:#eef1f7;color:var(--mu);white-space:nowrap">⏳ Waiting for this Saturday</span>'}
-function psWeek(w){return '<span style="white-space:nowrap;'+(w==='M'?'color:var(--no);font-weight:600':w==='O'?'color:#8A6100':'')+'">'+(PSW[w]||'–')+'</span>'}
+function psWeek(w,i,k){var t=PSW[w]||'–';if(w==='O'&&k==='cls')t='⏳ open – no teacher yet'+(i&&i.neg?' ('+i.neg+' can\'t teach)':'');return '<span style="'+(w==='M'?'color:var(--no);font-weight:600':w==='O'?'color:#8A6100':'')+'">'+t+'</span>'}
 function psSent(c,k,one){var n=c.E+c.T+c.M;if(!n)return 'Nothing counted yet – this Saturday counts as soon as it is ready (or at Friday 20:00).';var w=k==='cls'?'ready':'covered',p=[];
  if(c.E)p.push(w+' early for <b>'+c.E+'</b>');if(c.T)p.push('just in time for <b>'+c.T+'</b>');
  var t='Over the last '+n+' Saturday'+(n>1?'s':'')+' '+(k==='cls'?(one?'your class was ':'the class was '):'it was ')+p.join(' and ');
  if(c.M)t+=(p.length?', but ':'')+'<span style="color:var(--no);font-weight:600">'+(k==='cls'?'not ready':'not covered')+' for '+c.M+' ❌</span>';return t+'.'}
-function psInfo(k){var r={cls:'a teacher of the class has given availability',adm:'someone is on that duty',pc:'someone is on that duty (assigned or signed up)'}[k]||'it is ready';
+function psInfo(k){var r={cls:'a teacher of the class said ✅ I can teach (or 💻 online), or an admin assigned a teacher in the Saturday plan. "I can\'t teach" alone does not make the class ready',adm:'someone is on that duty',pc:'someone is on that duty (assigned or signed up)'}[k]||'it is ready';
  gModal('<h3 style="margin-top:0">ⓘ What do these tags mean?</h3><p class="muted" style="margin-top:0">"Ready" means: '+r+'.</p>'+
  '<div style="margin:6px 0">'+psPill('W')+' mostly ready by <b>Tuesday</b> (at least 6 of 10 Saturdays)</div><div style="margin:6px 0">'+psPill('A')+' mostly ready, but often only <b>Wednesday – Friday 20:00</b></div><div style="margin:6px 0">'+psPill('O')+' nobody by <b>Friday 20:00</b> on a quarter or more of the Saturdays</div>'+
  '<p class="muted" style="font-size:12px">Counted from Sat 12 Dec 2026 over the last 8 school Saturdays; holidays don\'t count. This Saturday counts as soon as it is ready (✅ Early · ✅ In time); if it is still ⏳ open at Friday 20:00 it counts as ❌ Missing.<br><br>'+PSINFO+'</p><div class="row"><button class="btn" onclick="gClose()">OK</button></div>')}
@@ -1259,7 +1259,7 @@ function psCards(){var P=S.data&&S.data.pscore;if(!P||!P.groups||!P.groups.lengt
   var title=k==='cls'?(S.data.user.admin?'🏫 Classes':one?'🏫 '+esc(g.items[0].name):'🏫 Your classes'):k==='adm'?'🛡️ Saturday duties':'🤝 Parent Council duties';
   var go=k==='cls'?(S.data.user.admin?['agrid','Check now']:['avail','Answer now']):k==='adm'?['aduty','Assign now']:['pc','Assign now'];
   var rows=g.items.map(function(i){var open=i.week==='O';return '<div style="border-top:1px solid #e3e7ef;padding:8px 0"><div class="row" style="justify-content:space-between;gap:6px"><b>'+esc(i.name)+'</b>'+psPill(i.tag)+'</div>'+
-   '<div style="font-size:13px;margin-top:3px">This Saturday'+(wk?' ('+wk+')':'')+': '+psWeek(i.week)+(open&&!P.weekClosed?' <a href="#" onclick="go(\''+go[0]+'\');return false" style="margin-left:6px">'+go[1]+' →</a>':'')+'</div>'+
+   '<div style="font-size:13px;margin-top:3px">This Saturday'+(wk?' ('+wk+')':'')+': '+psWeek(i.week,i,k)+(open&&!P.weekClosed?' <a href="#" onclick="go(\''+go[0]+'\');return false" style="margin-left:6px">'+go[1]+' →</a>':'')+'</div>'+
    '<div class="muted" style="font-size:13px;margin-top:2px">'+psSent(i.c8,k,one&&!S.data.user.admin)+'</div></div>'}).join('');
   return '<div class="card" style="padding:10px 14px"><div class="row" style="justify-content:space-between;gap:6px;cursor:pointer" onclick="psTog(\''+k+'\')"><b>'+title+'</b><span class="row" style="gap:6px;align-items:center">'+psPill(tag)+'<a href="#" title="What does this mean?" onclick="event.stopPropagation();psInfo(\''+k+'\');return false" style="text-decoration:none;font-weight:700">ⓘ</a><span id="psa_'+k+'">'+(S.psOpen[k]?'▴':'▾')+'</span></span></div>'+
    '<div id="psb_'+k+'" style="display:'+(S.psOpen[k]?'block':'none')+';margin-top:6px">'+rows+'</div></div>'}).join('')}
@@ -1274,7 +1274,7 @@ function drawPsr(){var r=S.psr,y=S.psY,wv=S.psWV,wk=r.week?fmt(r.week).replace(/
  var ds=r.dates.filter(function(d){return r.groups.some(function(g){return g.items.some(function(i){return i.hist[d]&&i.hist[d]!=='X'})})});if(!y)ds=ds.slice(-9);
  r.groups.forEach(function(g){var k=g.k,ic=k==='cls'?'🏫':k==='adm'?'🛡️':'🤝';h+='<div class="card"><div class="row" style="justify-content:space-between"><b>'+ic+' '+esc(g.title)+'</b><a href="#" onclick="psInfo(\''+k+'\');return false" style="text-decoration:none;font-weight:700">ⓘ</a></div>';
   if(!wv){h+='<div style="overflow-x:auto"><table style="font-size:13px;margin-top:6px"><tr><th>'+(k==='cls'?'Class':'Duty')+'</th><th>This Sat'+(wk?' '+r.week.slice(8)+'.'+r.week.slice(5,7)+'.':'')+'</th><th>Tag</th><th>Saturdays</th></tr>'+g.items.map(function(i){var c=y?i.cy:i.c8,t=y?i.tagY:i.tag;
-    return '<tr><td><b>'+esc(i.name)+'</b></td><td>'+psWeek(i.week)+'</td><td>'+psPill(t)+'</td><td>'+c.E+' early · '+c.T+' in time · '+(c.M?'<span style="color:var(--no);font-weight:600">'+c.M+' missing</span>':'0 missing')+'</td></tr>'}).join('')+'</table></div>'}
+    return '<tr><td><b>'+esc(i.name)+'</b></td><td>'+psWeek(i.week,i,k)+'</td><td>'+psPill(t)+'</td><td>'+c.E+' early · '+c.T+' in time · '+(c.M?'<span style="color:var(--no);font-weight:600">'+c.M+' missing</span>':'0 missing')+'</td></tr>'}).join('')+'</table></div>'}
   else{var dr=ds.slice().reverse();h+='<div class="muted" style="font-size:12px">Newest Saturday first.</div><div style="overflow-x:auto"><table style="font-size:12px;margin-top:6px"><tr><th>'+(k==='cls'?'Class':'Duty')+'</th>'+dr.map(function(d){return '<th class="nw">'+d.slice(8)+'.'+d.slice(5,7)+'</th>'}).join('')+'</tr>'+g.items.map(function(i){
     return '<tr><td class="nw"><b>'+esc(i.name)+'</b></td>'+dr.map(function(d){var v=i.hist[d]||'X';return '<td class="nw">'+(v==='E'?'Early':v==='T'?'In time':v==='M'?'<span style="color:var(--no);font-weight:600">Missing ❌</span>':v==='O'?'<span style="color:#8A6100">open</span>':'<span class="muted">–</span>')+'</td>'}).join('')+'</tr>'}).join('')+'</table></div>'}
   h+='</div>'});
