@@ -168,7 +168,7 @@ function doLogout(){call('logout',S.token);S.token='';S.data=null;localStorage.r
 
 /* ---------- shell ---------- */
 /* v74b: a remembered date that is already past moves on to the next school Saturday (unless someone picked that past date on purpose) */
-var APPV='2026-12-08j';
+var APPV='2026-12-08l';
 function nextSat(){var t=todayS();return ((S.data&&S.data.dates)||[]).filter(function(x){return x>=t})[0]||S.curDate||S.date}
 /* v75: after 10 min without a tap (or with the phone locked / app in the background) the app
    - reloads itself if a newer version is published,
@@ -937,7 +937,7 @@ function drawPC(){var r=S.pcd,day=(r.roster[S.pcDate]||{}),nd=function(d,dt){var
   '<p class="muted" style="margin:8px 0 0">Pick any parent of a current student (grouped by class, fewest duties first) or a teacher/admin under “Teachers &amp; staff”. Family details under 👪 Families.</p>'+'</div>';
  if(!r.dates.length){$('app').innerHTML=h+'<div class="card muted">No school dates in this year. Add them in School calendar.</div>';return}
  h+=asBar()+'<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Edit one Saturday</h3><select onchange="flushAS();S.pcDate=this.value;drawPC()">'+r.dates.map(function(d){return '<option value="'+d+'"'+(d===S.pcDate?' selected':'')+'>'+fmt(d)+(r.notes[d]?' – '+esc(r.notes[d]):'')+'</option>'}).join('')+'</select></div>';
- h+='<div id="pcday">'+ds.map(function(d){var x=day[d.name]||{};return '<div data-duty="'+esc(d.name)+'" style="border-top:1px solid var(--ln);padding:10px 0"><div class="row" style="justify-content:space-between;gap:6px;margin-bottom:6px"><div style="font-weight:600">'+(DICON[d.name]||'•')+' '+esc(d.name)+psDutyTag(d.name)+'</div>'+pcNeedCtl(d,nd(d))+'</div>'+pcPlaces(d,x,nd(d))+'<label class="muted" style="display:block;margin-top:6px">Note<br><input class="pn" value="'+esc(x.n||'')+'" placeholder="optional" style="width:100%" onchange="pcAuto()"></label>'+pcSU(d,nd(d))+'</div>'}).join('')+(off.length?'<div class="muted" style="border-top:1px solid var(--ln);padding-top:8px;font-size:13px">Not needed this Saturday: '+off.map(function(d){return '<span class="chip" onclick="pcNeedAsk(\''+esc(d.name).replace(/'/g,"\\'")+'\','+(d.slots||1)+')">＋ '+(DICON[d.name]||'')+' '+esc(d.name)+'</span>'}).join('')+'</div>':'')+'</div>'+
+ h+='<div id="pcday">'+ds.map(function(d){var x=day[d.name]||{};return '<div data-duty="'+esc(d.name)+'" style="border-top:1px solid var(--ln);padding:10px 0"><div class="row" style="justify-content:space-between;gap:6px;margin-bottom:6px"><div style="font-weight:600">'+(DICON[d.name]||'•')+' '+esc(d.name)+psDutyTag(d.name)+'</div></div>'+pcPlaces(d,x,nd(d))+'<label class="muted" style="display:block;margin-top:6px">Note<br><input class="pn" value="'+esc(x.n||'')+'" placeholder="optional" style="width:100%" onchange="pcAuto()"></label>'+pcSU(d,nd(d))+'</div>'}).join('')+(off.length?'<div class="muted" style="border-top:1px solid var(--ln);padding-top:8px;font-size:13px">Not needed this Saturday: '+off.map(function(d){return '<span class="chip" onclick="pcNeedAsk(\''+esc(d.name).replace(/'/g,"\\'")+'\','+(d.slots||1)+')">＋ '+(DICON[d.name]||'')+' '+esc(d.name)+'</span>'}).join('')+'</div>':'')+'</div>'+
   '</div>';
  // year overview
  var nm={};r.members.forEach(function(m){nm[m.id]=m.name;if(m.alias)nm[m.alias]=m.name});var sh=function(id){return id?esc((nm[id]||'?').split(' ')[0]):'<span style="color:var(--no)">⚠</span>'};
@@ -1298,7 +1298,16 @@ function pcIds(x){return [x.p,x.s].concat(x.m||[]).filter(Boolean)}
 function pcCell(x,need,sh){var ids=pcIds(x),n=Math.max(need||0,ids.length),o=[];for(var i=0;i<n;i++)o.push(sh(ids[i]));return o.join(', ')||'–'}
 function pcPlaces(d,x,need){var ids=pcIds(x),ex=(S.pcEx||{})[S.pcDate+'|'+d.name]||0,n=Math.max(need||0,ids.length)+ex,h='<div class="row" style="gap:8px">';
  for(var i=0;i<n;i++)h+='<div class="muted" style="flex:1;min-width:150px">Person '+(i+1)+(i>=(need||0)?' <span style="font-size:11px">(extra)</span>':'')+'<br>'+pkBtn('pq',ids[i]||'')+'</div>';
- return h+'</div><a href="#" style="font-size:12px" onclick="S.pcEx=S.pcEx||{};S.pcEx[\''+S.pcDate+'|'+psQ(d.name)+'\']=('+ex+')+1;drawPC();return false">＋ add one more person</a>'}
+ return h+'</div><a href="#" style="font-size:12px" onclick="pcAddAsk(\''+psQ(d.name)+'\','+(need||0)+');return false">＋ add one more person</a>'}
+function pcAddAsk(name,need){var D=fmt(S.pcDate).replace(/ \d{4}$/,'');S.pcAA={name:name,need:need};
+ gModal('<h3 style="margin-top:0">'+(DICON[name]||'')+' '+esc(name)+': one more person</h3>'+
+  '<label style="display:flex;gap:8px;margin:8px 0"><input type="radio" name="pcaa" value="day" checked style="width:auto"> Only for '+D+'</label>'+
+  '<label style="display:flex;gap:8px;margin:8px 0"><input type="radio" name="pcaa" value="from" style="width:auto"> For '+D+' and all following Saturdays ('+(need+1)+' people needed)</label>'+
+  '<p class="muted" style="font-size:12px">Past Saturdays stay as they are.</p><div class="row"><button class="btn" onclick="pcAddGo()">OK</button><button class="btn sec" onclick="gClose()">Cancel</button></div>')}
+function pcAddGo(){var a=S.pcAA,sc=(document.querySelector('input[name=pcaa]:checked')||{}).value||'day';gClose();
+ if(sc==='day'){S.pcEx=S.pcEx||{};var k=S.pcDate+'|'+a.name;S.pcEx[k]=(S.pcEx[k]||0)+1;drawPC();return}
+ var d=S.pcd.duties.filter(function(x){return x.name===a.name})[0];if(!d)return;
+ call('saveDuty',S.token,{name:d.name,oldName:d.name,order:d.order,active:true,slots:a.need+1,open:d.open,askNote:d.askNote,phone:d.phone,date:S.pcDate,year:S.pcY}).then(function(r){S.pcd=r;drawPC();toast('✅ '+(a.need+1)+' people needed from '+fmt(S.pcDate).replace(/ \d{4}$/,''));quietBoot()})}
 function psNotice(){try{if(localStorage.getItem('erhts_psinfo'))return}catch(e){return}var P=S.data&&S.data.pscore;if(!P||!P.groups||!P.groups.length)return;if($('gmodal')&&$('gmodal').innerHTML)return;
  gModal('<h3 style="margin-top:0">ℹ️ New: planning score</h3><p>'+PSINFO+'</p><p class="muted" style="font-size:13px">You find it at the top of your Home page (tap it to open). Thank you for helping us plan every Saturday!</p><div class="row"><button class="btn" onclick="try{localStorage.setItem(\'erhts_psinfo\',\'1\')}catch(e){}gClose()">OK</button></div>')}
 /* Reports → Planning score (all admins) */
