@@ -168,7 +168,7 @@ function doLogout(){call('logout',S.token);S.token='';S.data=null;localStorage.r
 
 /* ---------- shell ---------- */
 /* v74b: a remembered date that is already past moves on to the next school Saturday (unless someone picked that past date on purpose) */
-var APPV='2026-12-08g';
+var APPV='2026-12-08h';
 function nextSat(){var t=todayS();return ((S.data&&S.data.dates)||[]).filter(function(x){return x>=t})[0]||S.curDate||S.date}
 /* v75: after 10 min without a tap (or with the phone locked / app in the background) the app
    - reloads itself if a newer version is published,
@@ -300,8 +300,8 @@ function vHome(){var d=S.data, my=d.mySessions;
  var fx=d.myFixed||[],av=(d.myAvailability||{})[S.date];
  if(!d.user.admin&&!av&&(my.length||fx.length))h+='<div class="card" style="background:#FFF6DD"><b>⏳ Please mark your teaching availability for '+fmt(S.date)+'.</b><div class="muted">Until Friday 20:00 you are counted as coming. After that, classes without an answer go to the admins.</div><button class="btn sec sm" style="margin-top:8px" onclick="go(\'avail\')">Mark availability</button></div>';
  if(!my.length&&!fx.length)h+='<div class="card muted">No class assigned to you on '+fmt(S.date)+'.</div>';
- fx.forEach(function(f){h+='<div class="card sess" style="opacity:.85;background:#F4F5FA"><div class="muted">'+fmt(S.date)+' · view only</div><h3 style="margin:4px 0">'+esc(f.classes.join(' + '))+'</h3><div class="muted">'+(f.myStatus==='Not available'?'🚫 You are not available this Saturday.':'🚫 You are not teaching this class this Saturday.')+'</div><div class="muted" style="margin-top:4px">'+(f.teachers.length?'Taught by: '+esc(f.teachers.join(', ')):'⚠️ Waiting for an admin to arrange cover')+'</div></div>'});
- my.forEach(function(s){var comb=s.classes.length>1;h+='<div class="card sess today"><div class="muted">'+fmt(S.date)+(s.room?' · '+esc(s.room):'')+'</div><h3 style="margin:4px 0">'+s.classes.join(' + ')+' '+(comb?'<span class="pill comb">Combined</span>':'')+(s.mode==='Online'?' <span class="pill O">Online</span>':'')+'</h3>'+
+ fx.forEach(function(f){h+='<div class="card sess" style="opacity:.85;background:#F4F5FA"><div class="muted">'+fmt(S.date)+' · view only</div><h3 style="margin:4px 0">'+esc(f.classes.join(' + '))+psClsTag(f.classes)+'</h3><div class="muted">'+(f.myStatus==='Not available'?'🚫 You are not available this Saturday.':'🚫 You are not teaching this class this Saturday.')+'</div><div class="muted" style="margin-top:4px">'+(f.teachers.length?'Taught by: '+esc(f.teachers.join(', ')):'⚠️ Waiting for an admin to arrange cover')+'</div></div>'});
+ my.forEach(function(s){var comb=s.classes.length>1;h+='<div class="card sess today"><div class="muted">'+fmt(S.date)+(s.room?' · '+esc(s.room):'')+'</div><h3 style="margin:4px 0">'+s.classes.join(' + ')+' '+(comb?'<span class="pill comb">Combined</span>':'')+(s.mode==='Online'?' <span class="pill O">Online</span>':'')+psClsTag(s.classes)+'</h3>'+
   teamLine(s)+
   statLine(s)+'<div class="row" style="margin-top:10px"><button class="btn" onclick="openMark(\''+s.id+'\')">📋 Mark attendance</button><button class="btn sec" onclick="openHW(\''+s.classes.join('|')+'\')">📝 Give homework</button><button class="btn sec" onclick="quickHWC(\''+s.classes.join('|')+'\')">✅ Check homework</button></div></div>'});
  $('app').innerHTML=h}
@@ -1248,14 +1248,14 @@ function psSent(c,k,one){var n=c.E+c.T+c.M;if(!n)return 'Nothing counted yet –
  if(c.E)p.push(w+' early for <b>'+c.E+'</b>');if(c.T)p.push('just in time for <b>'+c.T+'</b>');
  var t='Over the last '+n+' Saturday'+(n>1?'s':'')+' '+(k==='cls'?(one?'your class was ':'the class was '):'it was ')+p.join(' and ');
  if(c.M)t+=(p.length?', but ':'')+'<span style="color:var(--no);font-weight:600">'+(k==='cls'?'not ready':'not covered')+' for '+c.M+' ❌</span>';return t+'.'}
-function psInfo(k){var r={cls:'a teacher of the class said ✅ I can teach (or 💻 online), or an admin assigned a teacher in the Saturday plan. "I can\'t teach" alone does not make the class ready',adm:'someone is on that duty',pc:'someone is on that duty (assigned or signed up)'}[k]||'it is ready';
- gModal('<h3 style="margin-top:0">ⓘ What do these tags mean?</h3><p class="muted" style="margin-top:0">"Ready" means: '+r+'.</p>'+
+function psInfo(k,top){var r={cls:'a teacher of the class said ✅ I can teach (or 💻 online), or an admin assigned a teacher in the Saturday plan. "I can\'t teach" alone does not make the class ready',adm:'someone is on that duty',pc:'someone is on that duty (assigned or signed up)'}[k]||'it is ready';
+ gModal((top||'')+'<h3 style="margin-top:0">ⓘ What do these tags mean?</h3><p class="muted" style="margin-top:0">"Ready" means: '+r+'.</p>'+
  '<div style="margin:6px 0">'+psPill('W')+' mostly ready by <b>Tuesday</b> (at least 6 of 10 Saturdays)</div><div style="margin:6px 0">'+psPill('A')+' mostly ready, but often only <b>Wednesday – Friday 20:00</b></div><div style="margin:6px 0">'+psPill('O')+' nobody by <b>Friday 20:00</b> on a quarter or more of the Saturdays</div>'+
  '<p class="muted" style="font-size:12px">Counted from Sat 12 Dec 2026 over the last 8 school Saturdays; holidays don\'t count. This Saturday counts as soon as it is ready (✅ Early · ✅ In time); if it is still ⏳ open at Friday 20:00 it counts as ❌ Missing.<br><br>'+PSINFO+'</p><div class="row"><button class="btn" onclick="gClose()">OK</button></div>')}
 function psSum(items){var c={E:0,T:0,M:0};items.forEach(function(i){c.E+=i.c8.E;c.T+=i.c8.T;c.M+=i.c8.M});return c}
 function psTog(k){S.psOpen=S.psOpen||{};S.psOpen[k]=!S.psOpen[k];var b=$('psb_'+k),a=$('psa_'+k);if(b)b.style.display=S.psOpen[k]?'block':'none';if(a)a.textContent=S.psOpen[k]?'▴':'▾'}
 function psCards(){var P=S.data&&S.data.pscore;if(!P||!P.groups||!P.groups.length)return '';S.psOpen=S.psOpen||{};var wk=P.week?fmt(P.week).replace(/ \d{4}$/,''):'';
- return P.groups.map(function(g){var k=g.k,one=g.items.length===1,tg=g.items.filter(function(i){return i.tag}),tag=one?g.items[0].tag:(tg.length?psTagOf(psSum(tg)):'');
+ return P.groups.filter(function(g){return g.k!=='cls'}).map(function(g){var k=g.k,one=g.items.length===1,tg=g.items.filter(function(i){return i.tag}),tag=one?g.items[0].tag:(tg.length?psTagOf(psSum(tg)):'');
   var title=k==='cls'?(S.data.user.admin?'🏫 Classes':one?'🏫 '+esc(g.items[0].name):'🏫 Your classes'):k==='adm'?'🛡️ Saturday duties':'🤝 Parent Council duties';
   var go=k==='cls'?(S.data.user.admin?['agrid','Check now']:['avail','Answer now']):k==='adm'?['aduty','Assign now']:['pc','Assign now'];
   var rows=g.items.map(function(i){var open=i.week==='O';return '<div style="border-top:1px solid #e3e7ef;padding:8px 0"><div class="row" style="justify-content:space-between;gap:6px"><b>'+esc(i.name)+'</b>'+psPill(i.tag)+'</div>'+
@@ -1263,6 +1263,11 @@ function psCards(){var P=S.data&&S.data.pscore;if(!P||!P.groups||!P.groups.lengt
    '<div class="muted" style="font-size:13px;margin-top:2px">'+psSent(i.c8,k,one&&!S.data.user.admin)+'</div></div>'}).join('');
   return '<div class="card" style="padding:10px 14px"><div class="row" style="justify-content:space-between;gap:6px;cursor:pointer" onclick="psTog(\''+k+'\')"><b>'+title+'</b><span class="row" style="gap:6px;align-items:center">'+psPill(tag)+'<a href="#" title="What does this mean?" onclick="event.stopPropagation();psInfo(\''+k+'\');return false" style="text-decoration:none;font-weight:700">ⓘ</a><span id="psa_'+k+'">'+(S.psOpen[k]?'▴':'▾')+'</span></span></div>'+
    '<div id="psb_'+k+'" style="display:'+(S.psOpen[k]?'block':'none')+';margin-top:6px">'+rows+'</div></div>'}).join('')}
+
+function psClsItem(c){var P=S.data&&S.data.pscore,g=P&&(P.groups||[]).filter(function(x){return x.k==='cls'})[0];return g?g.items.filter(function(i){return i.name===c})[0]:null}
+function psClsTag(cls){return (cls||[]).map(function(c){var i=psClsItem(c);if(!i)return '';return ' <span style="font-size:13px;font-weight:400;white-space:nowrap">'+psPill(i.tag)+' <a href="#" title="Planning score" onclick="psClsInfo(\''+esc(c).replace(/'/g,"\\'")+'\');return false" style="text-decoration:none;font-weight:700">ⓘ</a></span>'}).join('')}
+function psClsInfo(c){var i=psClsItem(c),P=S.data.pscore;if(!i)return;var wk=P.week?fmt(P.week).replace(/ \d{4}$/,''):'';
+ psInfo('cls','<h3 style="margin-top:0">🏫 '+esc(c)+' '+psPill(i.tag)+'</h3><div style="font-size:14px">This Saturday'+(wk?' ('+wk+')':'')+': '+psWeek(i.week,i,'cls')+'</div><div class="muted" style="font-size:14px;margin:4px 0 14px">'+psSent(i.c8,'cls',!S.data.user.admin)+'</div>')}
 function psNotice(){try{if(localStorage.getItem('erhts_psinfo'))return}catch(e){return}var P=S.data&&S.data.pscore;if(!P||!P.groups||!P.groups.length)return;if($('gmodal')&&$('gmodal').innerHTML)return;
  gModal('<h3 style="margin-top:0">ℹ️ New: planning score</h3><p>'+PSINFO+'</p><p class="muted" style="font-size:13px">You find it at the top of your Home page (tap it to open). Thank you for helping us plan every Saturday!</p><div class="row"><button class="btn" onclick="try{localStorage.setItem(\'erhts_psinfo\',\'1\')}catch(e){}gClose()">OK</button></div>')}
 /* Reports → Planning score (all admins) */
