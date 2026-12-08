@@ -168,7 +168,7 @@ function doLogout(){call('logout',S.token);S.token='';S.data=null;localStorage.r
 
 /* ---------- shell ---------- */
 /* v74b: a remembered date that is already past moves on to the next school Saturday (unless someone picked that past date on purpose) */
-var APPV='2026-12-08d';
+var APPV='2026-12-08e';
 function nextSat(){var t=todayS();return ((S.data&&S.data.dates)||[]).filter(function(x){return x>=t})[0]||S.curDate||S.date}
 /* v75: after 10 min without a tap (or with the phone locked / app in the background) the app
    - reloads itself if a newer version is published,
@@ -1251,7 +1251,7 @@ function psSent(c,k,one){var n=c.E+c.T+c.M;if(!n)return 'No finished Saturday co
 function psInfo(k){var r={cls:'a teacher of the class has given availability',adm:'someone is on that duty',pc:'someone is on that duty (assigned or signed up)'}[k]||'it is ready';
  gModal('<h3 style="margin-top:0">ⓘ What do these tags mean?</h3><p class="muted" style="margin-top:0">"Ready" means: '+r+'.</p>'+
  '<div style="margin:6px 0">'+psPill('W')+' mostly ready by <b>Tuesday</b> (at least 6 of 10 Saturdays)</div><div style="margin:6px 0">'+psPill('A')+' mostly ready, but often only <b>Wednesday – Friday 20:00</b></div><div style="margin:6px 0">'+psPill('O')+' nobody by <b>Friday 20:00</b> on a quarter or more of the Saturdays</div>'+
- '<p class="muted" style="font-size:12px">Counted from Sat 5 Dec 2026 (Parent Council duties from 12 Dec) over the last 8 school Saturdays; holidays don\'t count. This week stays live until Friday 20:00 (✅ Early · ✅ In time · ⏳ open), then it is final (❌ Missing if nobody).<br><br>'+PSINFO+'</p><div class="row"><button class="btn" onclick="gClose()">OK</button></div>')}
+ '<p class="muted" style="font-size:12px">Counted from Sat 12 Dec 2026 over the last 8 school Saturdays; holidays don\'t count. This week stays live until Friday 20:00 (✅ Early · ✅ In time · ⏳ open), then it is final (❌ Missing if nobody).<br><br>'+PSINFO+'</p><div class="row"><button class="btn" onclick="gClose()">OK</button></div>')}
 function psSum(items){var c={E:0,T:0,M:0};items.forEach(function(i){c.E+=i.c8.E;c.T+=i.c8.T;c.M+=i.c8.M});return c}
 function psTog(k){S.psOpen=S.psOpen||{};S.psOpen[k]=!S.psOpen[k];var b=$('psb_'+k),a=$('psa_'+k);if(b)b.style.display=S.psOpen[k]?'block':'none';if(a)a.textContent=S.psOpen[k]?'▴':'▾'}
 function psCards(){var P=S.data&&S.data.pscore;if(!P||!P.groups||!P.groups.length)return '';S.psOpen=S.psOpen||{};var wk=P.week?fmt(P.week).replace(/ \d{4}$/,''):'';
@@ -1278,7 +1278,7 @@ function drawPsr(){var r=S.psr,y=S.psY,wv=S.psWV,wk=r.week?fmt(r.week).replace(/
   else{var dr=ds.slice().reverse();h+='<div class="muted" style="font-size:12px">Newest Saturday first.</div><div style="overflow-x:auto"><table style="font-size:12px;margin-top:6px"><tr><th>'+(k==='cls'?'Class':'Duty')+'</th>'+dr.map(function(d){return '<th class="nw">'+d.slice(8)+'.'+d.slice(5,7)+'</th>'}).join('')+'</tr>'+g.items.map(function(i){
     return '<tr><td class="nw"><b>'+esc(i.name)+'</b></td>'+dr.map(function(d){var v=i.hist[d]||'X';return '<td class="nw">'+(v==='E'?'Early':v==='T'?'In time':v==='M'?'<span style="color:var(--no);font-weight:600">Missing ❌</span>':v==='O'?'<span style="color:#8A6100">open</span>':'<span class="muted">–</span>')+'</td>'}).join('')+'</tr>'}).join('')+'</table></div>'}
   h+='</div>'});
- h+='<p class="muted" style="font-size:12px">"–" = not counted (before the app was used for this, or entered only after that Saturday). Counting starts on 05.12.2026 (Parent Council duties on 12.12.2026). Updated '+esc(r.at.slice(11))+'.</p>';
+ h+='<p class="muted" style="font-size:12px">"–" = not counted (before the app was used for this, or entered only after that Saturday). Counting starts on 12.12.2026. Updated '+esc(r.at.slice(11))+'.</p>';
  $('app').innerHTML=h}
 /* v44: staff who have not agreed this school year see the declaration right after login */
 function loginConsent(){var u=S.data&&S.data.user;if(u&&!u.parentOnly&&u.consent&&S.token)psNotice();if(!u||u.parentOnly||u.consent||S.lcAsked||!S.token)return;S.lcAsked=true;needConsent(function(){toast('✅ Thank you – declaration saved')})}
