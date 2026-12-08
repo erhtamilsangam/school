@@ -168,7 +168,7 @@ function doLogout(){call('logout',S.token);S.token='';S.data=null;localStorage.r
 
 /* ---------- shell ---------- */
 /* v74b: a remembered date that is already past moves on to the next school Saturday (unless someone picked that past date on purpose) */
-var APPV='2026-12-06f';
+var APPV='2026-12-08a';
 function nextSat(){var t=todayS();return ((S.data&&S.data.dates)||[]).filter(function(x){return x>=t})[0]||S.curDate||S.date}
 /* v75: after 10 min without a tap (or with the phone locked / app in the background) the app
    - reloads itself if a newer version is published,
@@ -201,7 +201,7 @@ function popDays(d){var a=new Date(todayS()+'T12:00:00'),b=new Date(d+'T12:00:00
 function popLater(k){try{var m=JSON.parse(localStorage.getItem('erhts_later')||'{}');return m[k]===todayS()}catch(e){return false}}
 function popSetLater(k){try{var m=JSON.parse(localStorage.getItem('erhts_later')||'{}');m[k]=todayS();localStorage.setItem('erhts_later',JSON.stringify(m))}catch(e){}}
 function popSteps(){var P=S.data&&S.data.pop;if(!P||!P.date)return [];var n=popDays(P.date),h=new Date().getHours(),st=[];
- if(P.teach&&!P.teach.answer&&n>=2&&n<=5&&!(n===2&&h>=18)&&!popLater('teach|'+P.date))st.push('teach');
+ if(P.teach&&!P.teach.answer&&n>=1&&n<=5&&!(n===1&&h>=20)&&!popLater('teach|'+P.date))st.push('teach');
  if(P.po&&!P.po.answer&&!P.po.onDuty&&!P.po.hasDoor&&n>=1&&n<=5&&!popLater('po|'+P.date))st.push('po');
  if(P.pc&&(P.pc.open||[]).length&&n>=1&&n<=5&&!popLater('pc|'+P.date))st.push('pc');return st}
 function popCheck(){if(!S.token||!S.data||S.data.user.parentOnly||document.visibilityState!=='visible'||$('popq')||$('staleq')||idleBusy())return;S.popQ=popSteps();popNext()}
@@ -209,7 +209,7 @@ function popBox(inner){var d=$('popq');if(!d){d=document.createElement('div');d.
  d.innerHTML='<div style="position:fixed;inset:0;background:rgba(20,25,60,.55);z-index:58;display:flex;align-items:center;justify-content:center;padding:16px"><div class="card" style="max-width:420px;width:100%;margin:0;text-align:center">'+inner+'</div></div>'}
 function popClose(){var d=$('popq');if(d)d.remove()}
 function popNext(){var k=(S.popQ||[]).shift();if(!k){popClose();return}var P=S.data.pop,D=fmt(P.date).replace(/ \d{4}$/,'');
- if(k==='teach')popBox('<div style="font-size:40px">📚</div><h3 style="margin:6px 0 4px">Are you teaching on '+D+'?</h3><p class="muted" style="margin:0 0 10px;font-size:13px">Please answer by <b>Thursday 18:00</b> so the plan for your class is ready.</p>'+popCo(P.teach.co)+
+ if(k==='teach')popBox('<div style="font-size:40px">📚</div><h3 style="margin:6px 0 4px">Are you teaching on '+D+'?</h3><p class="muted" style="margin:0 0 10px;font-size:13px">Please answer by <b>Friday 20:00</b> so the plan for your class is ready. After that only an admin can change it.</p>'+popCo(P.teach.co)+
   '<button class="btn" style="width:100%;margin-bottom:8px" onclick="popTeach(\'Available\')">✅ Yes, I\'m teaching</button><button class="btn sec" style="width:100%;margin-bottom:8px" onclick="popTeach(\'Online only\')">💻 Online only</button><button class="btn sec" style="width:100%;margin-bottom:12px;color:var(--no);border-color:var(--no)" onclick="popTeach(\'Not available\')">❌ No, I can\'t teach</button>'+
   '<a href="#" onclick="popLaterGo(\'teach\');return false" style="font-size:14px">Later</a><p class="muted" style="font-size:12px;margin:12px 0 0">You can change your answer any time in <b>👤 Me → 🙋 Teaching availability</b>.</p>');
  else if(k==='po')popBox('<div style="font-size:40px">🛡️</div><h3 style="margin:6px 0 4px">Are you on P&O duty on '+D+'?</h3><p class="muted" style="margin:0 0 14px;font-size:13px">'+((P.po.others||[]).length?'Already on P&O duty: <b>'+esc(P.po.others.join(', '))+'</b> – you can join.':'Nobody is on P&O duty yet.')+'</p>'+
@@ -223,8 +223,8 @@ function popNext(){var k=(S.popQ||[]).shift();if(!k){popClose();return}var P=S.d
 var COST={'Available':'✅ is teaching','Online only':'💻 online only','Not available':'❌ can\'t teach','':'⏳ hasn\'t answered'};
 function popCo(co){if(!co||!co.length)return '';return '<div style="text-align:left;background:#F4F5FA;border-radius:10px;padding:8px 10px;margin:0 0 14px;font-size:13px">'+co.map(function(g){return '<b>'+esc(g.cls)+'</b> – co-teacher'+(g.list.length>1?'s':'')+': '+g.list.map(function(x){return esc(x.name)+' '+(COST[x.status]||esc(x.status))}).join(' · ')}).join('<br>')+'</div>'}
 var POPWHERE={teach:'👤 Me → 🙋 Teaching availability',po:'👤 Me → 🛡️ P&O availability',pc:'🤝 Council → PC roster'};
-function popLaterGo(k){var P=S.data.pop;popSetLater(k+'|'+P.date);var n=popDays(P.date),last=k==='teach'?n<=2:n<=1;
- toastL(last?'👍 OK. Please do it by '+(k==='teach'?'today 18:00':'today')+' – any time in '+POPWHERE[k]+'.':'👍 OK, we\'ll remind you again tomorrow. You can do it any time in '+POPWHERE[k]+'.');popNext()}
+function popLaterGo(k){var P=S.data.pop;popSetLater(k+'|'+P.date);var n=popDays(P.date),last=n<=1;
+ toastL(last?'👍 OK. Please do it by '+(k==='teach'?'today 20:00':'today')+' – any time in '+POPWHERE[k]+'.':'👍 OK, we\'ll remind you again tomorrow. You can do it any time in '+POPWHERE[k]+'.');popNext()}
 function toastL(t){var x=$('toast');x.textContent=t;x.style.display='block';clearTimeout(S.tlT);S.tlT=setTimeout(function(){x.style.display='none'},6000)}
 function popTeach(st){var P=S.data.pop;call('setAvailability',S.token,P.date,st).then(function(){P.teach.answer=st;(S.data.myAvailability=S.data.myAvailability||{})[P.date]=st;
   if(st!=='Available')S.popQ=(S.popQ||[]).filter(function(x){return x!=='po'});toastL('✅ Saved – you can change it in '+POPWHERE.teach);if(S.view==='home'||S.view==='avail')render();popNext()},function(e){toast('⚠️ '+e.message)})}
@@ -254,7 +254,7 @@ function nav(){if(!PROT[S.view])wmOff();var u=S.data.user,G;
  if(u.parentOnly)G=[['👨‍👩‍👧 My children',[['kids','My children']]],['🙋 Help',[['vol','Saturday helpers']]],['📅 Calendar',[['pcal','School calendar']]],['👤 Me',[['prof','My profile']]]];
  else{G=[['🏠 Home',[['home','My classes']]],
   ['⏰ Late',u.canLate?[['late','Late arrivals']]:[]],
-  ['📊 Reports',[['tdash','📈 My dashboard']].concat(u.admin?[['dash','🏫 School dashboard'],['miss','📋 Missing attendance'],['dutyrep','🏆 Contributions per duty']]:[])],
+  ['📊 Reports',[['tdash','📈 My dashboard']].concat(u.admin?[['dash','🏫 School dashboard'],['miss','📋 Missing attendance'],['dutyrep','🏆 Contributions per duty'],['psr','📊 Planning score']]:[])],
   ['🗓 Planning',u.admin?[['plan','🗓 Saturday plan'],['aduty','🛡️ Admin duty'],['agrid','🙋 Teacher availability'],['cal','📅 School calendar']]:[]],
   ['📚 Library',u.canLib?[['lib','Library']]:[]],
   ['🤝 Parent council',u.pcadmin?[['pc','PC roster'],['fam','👪 Families'],['pcd','📊 Volunteer overview']]:[]],
@@ -284,7 +284,7 @@ function noteOf(d){return (S.data.notes||{})[d]||''}
 function dateSel(sel,past){sel=sel||S.date;var t=todayS(),g={};S.data.dates.forEach(function(d){if(past&&d>t)return;(g[syear(d)]=g[syear(d)]||[]).push(d)});
  return '<select onchange="S.pinD=this.value<todayS();load(this.value)">'+Object.keys(g).sort().map(function(y){return '<optgroup label="School year '+y+'">'+g[y].map(function(d){return '<option value="'+d+'"'+(d===sel?' selected':'')+'>'+fmt(d)+(noteOf(d)?' – '+esc(noteOf(d)):'')+'</option>'}).join('')+'</optgroup>'}).join('')+'</select>'}
 function dateBar(){var b=$('datebar');if(!b){var a=$('app');if(!a)return;b=document.createElement('div');b.id='datebar';a.parentNode.insertBefore(b,a)}var on=S.curDate&&S.date&&S.date!==S.curDate&&S.view!=='mark'&&S.data&&S.data.user;b.innerHTML=on?'<div style="max-width:1100px;margin:8px auto 0;padding:7px 12px;border-radius:10px;background:#FFF6DD;color:#8A6100;font-size:14px">📅 Viewing '+fmt(S.date)+' · <a href="#" onclick="S.pinD=false;load(S.curDate).then(function(){render()});return false">↩ back to this Saturday ('+fmt(S.curDate).replace(/ \d{4}$/,'')+')</a></div>':''}
-function render(){setTimeout(dateBar,0);({home:vHome,avail:vAvail,poav:vPoAv,mark:vMark,dash:vDash,plan:vPlan,agrid:vGrid,msg:vMsg,people:vPeople,stud:vStud,tdash:vTDash,cls:vCls,cal:vCal,pc:vPC,pcm:vPCM,hw:vHW,hwc:vHWC,kids:vKids,vol:vVol,aduty:vADuty,prof:vProf,pcd:vPCD,pcal:vPCal,late:vLate,lib:vLib,alog:vALog,wmck:vWck,miss:vMiss,fam:vFam,dutyrep:vDutyRep})[S.view]()}
+function render(){setTimeout(dateBar,0);({psr:vPsr,home:vHome,avail:vAvail,poav:vPoAv,mark:vMark,dash:vDash,plan:vPlan,agrid:vGrid,msg:vMsg,people:vPeople,stud:vStud,tdash:vTDash,cls:vCls,cal:vCal,pc:vPC,pcm:vPCM,hw:vHW,hwc:vHWC,kids:vKids,vol:vVol,aduty:vADuty,prof:vProf,pcd:vPCD,pcal:vPCal,late:vLate,lib:vLib,alog:vALog,wmck:vWck,miss:vMiss,fam:vFam,dutyrep:vDutyRep})[S.view]()}
 
 /* ---------- teacher home ---------- */
 function statLine(s){var t=s.stats;if(!t)return '';var ch=function(txt,bg,fg){return '<span style="display:inline-block;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:600;background:'+bg+';color:'+fg+';margin:6px 6px 0 0">'+txt+'</span>'};
@@ -296,9 +296,9 @@ function statLine(s){var t=s.stats;if(!t)return '';var ch=function(txt,bg,fg){re
  return h+'</div>'}
 function vHome(){var d=S.data, my=d.mySessions;
  var h='<div class="card"><div class="row" style="justify-content:space-between"><div><h2 style="margin:0">Vanakkam '+esc(d.user.name)+' 🙏</h2><div class="muted">'+(d.user.admin?'Admin view: all classes':'Your classes for the selected Saturday')+'</div>'+(noteOf(S.date)?'<div class="pill L" style="margin-top:6px">📅 '+esc(noteOf(S.date))+'</div>':'')+'</div>'+dateSel()+'</div></div>';
- h+=adminDutyCard()+pcCard()+(d.user.admin?'<div id="attst"></div>':'')+(d.user.datasec?'<div id="acccard"></div>':'');setTimeout(accCard,0);if(d.user.admin)setTimeout(attCard,0);
+ h=psCards()+h;h+=adminDutyCard()+pcCard()+(d.user.admin?'<div id="attst"></div>':'')+(d.user.datasec?'<div id="acccard"></div>':'');setTimeout(accCard,0);if(d.user.admin)setTimeout(attCard,0);
  var fx=d.myFixed||[],av=(d.myAvailability||{})[S.date];
- if(!d.user.admin&&!av&&(my.length||fx.length))h+='<div class="card" style="background:#FFF6DD"><b>⏳ Please mark your teaching availability for '+fmt(S.date)+'.</b><div class="muted">Until Thursday 18:00 you are counted as coming. After that, classes without an answer go to the admins.</div><button class="btn sec sm" style="margin-top:8px" onclick="go(\'avail\')">Mark availability</button></div>';
+ if(!d.user.admin&&!av&&(my.length||fx.length))h+='<div class="card" style="background:#FFF6DD"><b>⏳ Please mark your teaching availability for '+fmt(S.date)+'.</b><div class="muted">Until Friday 20:00 you are counted as coming. After that, classes without an answer go to the admins.</div><button class="btn sec sm" style="margin-top:8px" onclick="go(\'avail\')">Mark availability</button></div>';
  if(!my.length&&!fx.length)h+='<div class="card muted">No class assigned to you on '+fmt(S.date)+'.</div>';
  fx.forEach(function(f){h+='<div class="card sess" style="opacity:.85;background:#F4F5FA"><div class="muted">'+fmt(S.date)+' · view only</div><h3 style="margin:4px 0">'+esc(f.classes.join(' + '))+'</h3><div class="muted">'+(f.myStatus==='Not available'?'🚫 You are not available this Saturday.':'🚫 You are not teaching this class this Saturday.')+'</div><div class="muted" style="margin-top:4px">'+(f.teachers.length?'Taught by: '+esc(f.teachers.join(', ')):'⚠️ Waiting for an admin to arrange cover')+'</div></div>'});
  my.forEach(function(s){var comb=s.classes.length>1;h+='<div class="card sess today"><div class="muted">'+fmt(S.date)+(s.room?' · '+esc(s.room):'')+'</div><h3 style="margin:4px 0">'+s.classes.join(' + ')+' '+(comb?'<span class="pill comb">Combined</span>':'')+(s.mode==='Online'?' <span class="pill O">Online</span>':'')+'</h3>'+
@@ -478,9 +478,9 @@ function lateMarkP(id){if(attClosed(S.late))return closedMsg();var s=S.late.stud
 function lateUndoP(id){if(attClosed(S.late))return closedMsg();call('lateUndo',S.token,S.late.date,id).then(function(r){S.late=r;drawLate();toast('Late mark removed')})}
 
 /* ---------- my availability (M2) ---------- */
-function vAvail(){var d=S.data,today=new Date().toISOString().slice(0,10),h='<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">🙋 Teaching availability</h2><label class="muted"><input type="checkbox" '+(S.showPast?'checked':'')+' onchange="S.showPast=this.checked;vAvail()"> Show past Saturdays</label></div><p class="muted"><b>Can you teach on these Saturdays?</b> Please answer by Thursday 18:00 for the coming Saturday – after that, classes without an answer go to the admins.'+(d.user.admin?' (Admin duty is separate: 🗓 Planning → 🛡️ Admin duty.)':'')+'</p><table>';
- d.dates.filter(function(x){return S.showPast||x>=today}).forEach(function(x){var v=d.myAvailability[x]||'',past=x<today;
-  h+='<tr'+(past?' style="opacity:.6"':'')+'><td class="nw">'+fmt(x)+(noteOf(x)?'<div class="muted">📅 '+esc(noteOf(x))+'</div>':'')+(past?'<div class="muted">past</div>':'')+'</td><td>'+(past?(v?'<span class="chip on">'+(AVL[v]||esc(v))+'</span>':'<span class="muted">no answer</span>'):['Available','Not available','Online only'].map(function(k){return '<span class="chip'+(v===k?' on':'')+'" onclick="setAv(\''+x+'\',\''+k+'\')">'+AVL[k]+'</span>'}).join(''))+'</td></tr>'});
+function vAvail(){var d=S.data,today=new Date().toISOString().slice(0,10),h='<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">🙋 Teaching availability</h2><label class="muted"><input type="checkbox" '+(S.showPast?'checked':'')+' onchange="S.showPast=this.checked;vAvail()"> Show past Saturdays</label></div><p class="muted"><b>Can you teach on these Saturdays?</b> Please answer by <b>Friday 20:00</b> for the coming Saturday – after that the answer is closed (only an admin can change it) and classes without an answer go to the admins.'+(d.user.admin?' (Admin duty is separate: 🗓 Planning → 🛡️ Admin duty.)':'')+'</p><table>';
+ d.dates.filter(function(x){return S.showPast||x>=today}).forEach(function(x){var v=d.myAvailability[x]||'',past=x<today,lock=!past&&!d.user.admin&&psClosed(x);
+  h+='<tr'+(past?' style="opacity:.6"':'')+'><td class="nw">'+fmt(x)+(noteOf(x)?'<div class="muted">📅 '+esc(noteOf(x))+'</div>':'')+(past?'<div class="muted">past</div>':'')+'</td><td>'+(past||lock?(v?'<span class="chip on">'+(AVL[v]||esc(v))+'</span>':'<span class="muted">no answer</span>')+(lock?'<div class="muted" style="font-size:12px;margin-top:4px">🔒 Closed since Friday 20:00 – please contact an admin to change it.</div>':''):['Available','Not available','Online only'].map(function(k){return '<span class="chip'+(v===k?' on':'')+'" onclick="setAv(\''+x+'\',\''+k+'\')">'+AVL[k]+'</span>'}).join(''))+'</td></tr>'});
  $('app').innerHTML=h+'</table></div>'}
 var AVL={'Available':'✅ I can teach','Not available':'❌ I can\'t teach','Online only':'💻 Online only'};
 /* ---------- My profile (everyone) ---------- */
@@ -624,9 +624,9 @@ function tSel(i,s,teachers){var own=[],oth=[];teachers.forEach(function(p){if(s.
 function togT(i,e){var t=S.edit[i].teachers,k=t.indexOf(e);if(k>=0)t.splice(k,1);else t.push(e);S.edit[i].manual=true;drawPlan()}
 function toAuto(i){var s=S.edit[i];var parts=s.classes.map(function(c){return {id:'',classes:[c],teachers:[],mode:'In class',room:'',note:'',manual:false}});S.edit.splice.apply(S.edit,[i,1].concat(parts));drawPlan()}
 function planInfo(s){var r='',ln=function(t){return '<div class="muted" style="font-size:13px;margin-top:4px">'+t+'</div>'},nm=function(a){return a.map(function(e){return esc(nameOf(e))}).join(', ')};
- if(s.pending&&s.pending.length)r+=ln('⏳ = no availability answer yet. Assumed coming until <b>Thursday 18:00</b>; if still no answer then, they are taken off and the class goes to "Needs admin".');
+ if(s.pending&&s.pending.length)r+=ln('⏳ = no availability answer yet. Assumed coming until <b>Friday 20:00</b>; if still no answer then, they are taken off and the class goes to "Needs admin".');
  if(s.out&&s.out.length)r+=ln('❌ Not available: '+nm(s.out));
- if(s.noAns&&s.noAns.length)r+=ln('❔ No answer by Thursday 18:00: '+nm(s.noAns));
+ if(s.noAns&&s.noAns.length)r+=ln('❔ No answer by Friday 20:00: '+nm(s.noAns));
  if(s.warn&&s.warn.length)r+='<div class="pill A" style="margin-top:6px;display:inline-block;white-space:normal">⚠️ Marked not available after you set this: '+nm(s.warn)+'</div>';
  return r}
 function combine(){var idx=[].slice.call(document.querySelectorAll('#cb .chip.on')).map(function(c){return +c.dataset.i}).sort();if(idx.length<2){toast('Select at least 2 classes');return}
@@ -1065,12 +1065,12 @@ function needConsent(cont){var u=S.data.user;if(u.parentOnly||u.consent)return c
  gModal('<h3 style="margin-top:0">🔒 Data protection declaration</h3><p class="muted" style="margin-top:0">This app shows personal data of children (names, attendance, homework, library). Before you can see it, please confirm for the school year '+syear(todayS())+':</p>'+
   ['I use this data only for my work at ERH Tamil School.','I will not share it, screenshot it or forward it – not in any WhatsApp group and not to anyone outside the school team.','I will delete downloaded or printed reports when I no longer need them.','I will report any loss or leak to the admins immediately.','I am personally responsible for any data breach caused by my misuse.'].map(function(t){return '<div style="display:flex;gap:8px;margin:7px 0"><span>✔︎</span><span>'+t+'</span></div>'}).join('')+
   '<div style="background:#fff0f3;border:1px solid #f3c2cd;border-radius:10px;padding:10px 12px;margin:12px 0"><b style="color:#a0283c">🔍 About the watermark and the log</b><ul style="margin:6px 0 0 18px;padding:0"><li><b>Your name, the date and a tracking ID</b> (e.g. ERH-1202-K7Q4) are shown across every screen with children\'s data and printed into every PDF you download.</li><li>Each tracking ID is <b>saved in the access log</b> with your name, the time, the screen or report and your reason. The admins can see this log.</li><li>So any screenshot, photo or PDF that is shared <b>can be traced back to you</b>.</li></ul></div>'+
-  '<label style="display:flex;gap:8px;align-items:flex-start;margin:12px 0;font-weight:600"><input type="checkbox" id="gcok" style="width:auto;margin-top:3px"> I have read this and I agree – '+esc(u.name)+'</label><div class="row"><button class="btn" onclick="consentOk()">I agree</button><button class="btn sec" onclick="gClose();doLogout()">Log out</button></div><p class="muted" style="font-size:12px;margin:8px 0 0">You need to agree to use the school app. If you have questions, please contact an admin.</p>')}
+  '<div style="background:#eef5ff;border:1px solid #c9dcf5;border-radius:10px;padding:10px 12px;margin:12px 0;font-size:13px"><b>ℹ️ Planning score</b><br>'+PSINFO+'</div>'+'<label style="display:flex;gap:8px;align-items:flex-start;margin:12px 0;font-weight:600"><input type="checkbox" id="gcok" style="width:auto;margin-top:3px"> I have read this and I agree – '+esc(u.name)+'</label><div class="row"><button class="btn" onclick="consentOk()">I agree</button><button class="btn sec" onclick="gClose();doLogout()">Log out</button></div><p class="muted" style="font-size:12px;margin:8px 0 0">You need to agree to use the school app. If you have questions, please contact an admin.</p>')}
 function isStaff(p){return String(p.role||'').split(',').map(function(x){return x.trim()}).filter(function(x){return x&&x!=='parent'}).length>0}
 function consCell(p){if(!isStaff(p))return '<span class="muted">–</span>';return p.consent?'<span class="pill P" title="'+esc(p.consent)+'">✅ '+esc(dmy(p.consent).slice(0,10))+'</span>':'<span class="pill L">not yet</span>'}
 function consSum(){var st=(S.data.people||[]).filter(function(p){return isStaff(p)&&String(p.active).toUpperCase()!=='FALSE'}),ok=st.filter(function(p){return p.consent});return '<p style="margin:6px 0 10px"><b>🔒 Data-protection declaration '+syear(todayS())+':</b> '+ok.length+' of '+st.length+' staff have agreed. <span class="muted">Everyone else is asked the first time they open a screen with children\'s data.</span></p>'}
 function consentOk(){if(!$('gcok').checked){toast('Please tick the box to agree');return}
- call('acceptConsent',S.token).then(function(){S.data.user.consent=true;(S.data.people||[]).forEach(function(p){if(p.email===String(S.data.user.email||'').toLowerCase())p.consent=new Date().toISOString().slice(0,16).replace('T',' ')});try{localStorage.setItem('erhts_boot',JSON.stringify(S.data))}catch(e){}gClose();var c=S.gCont;S.gCont=null;if(c)c()})}
+ call('acceptConsent',S.token).then(function(){S.data.user.consent=true;try{localStorage.setItem('erhts_psinfo','1')}catch(e){}(S.data.people||[]).forEach(function(p){if(p.email===String(S.data.user.email||'').toLowerCase())p.consent=new Date().toISOString().slice(0,16).replace('T',' ')});try{localStorage.setItem('erhts_boot',JSON.stringify(S.data))}catch(e){}gClose();var c=S.gCont;S.gCont=null;if(c)c()})}
 function askReason(title,def,cont){S.rCont=cont;
  gModal('<h3 style="margin-top:0">📝 Why do you need this data?</h3><div class="muted" style="margin-top:-4px">'+esc(title)+' · your reason is saved in the access log</div>'+
   REASONS.map(function(r,i){return '<label style="display:flex;gap:8px;align-items:center;margin:9px 0"><input type="radio" name="grs" value="'+esc(r)+'" style="width:auto"'+(r===def?' checked':'')+' onchange="$(\'grt\').style.display=this.value===\'Other\'?\'block\':\'none\'"> '+esc(r)+'</label>'}).join('')+
@@ -1234,6 +1234,52 @@ function fpMatch(){var ans=FPT.map(function(t,i){var c=document.querySelector('i
   out.innerHTML=(top.length?'<div style="font-weight:700;color:var(--ok);margin-bottom:6px">'+(top.length===1?'✅ One matching person':'⚠️ '+top.length+' possible matches – tick more items to narrow it down')+'</div>':'<div class="pill L">No exact match</div><p class="muted">Closest candidates (with differences) are shown below. The picture may be from an older version of the app, or an item was misread.</p>')+
    '<table><tr><th>Person</th><th>Day</th><th>Match</th><th></th></tr>'+(top.length?top:C).slice(0,6).map(function(c){return '<tr><td><b>'+esc(c.name)+'</b><div class="muted" style="font-size:11px">'+esc(c.email)+'</div></td><td class="nw">'+esc(fmt(c.day))+'</td><td>'+c.m+' of '+n+(c.bad?' <span class="pill A">'+c.bad+' differ</span>':'')+'</td><td><button class="btn sec sm" onclick="S.alq={q:\''+esc(c.email)+'\',day:\''+c.day+'\'};go(\'alog\')">Access log</button></td></tr>'}).join('')+'</table>'})}).catch(function(e){out.innerHTML='<div class="pill A">⚠️ '+esc(e.message)+'</div>'})}
 
+
+/* ---------- v80: planning score (classes and duties only – no person is scored) ---------- */
+var PSINFO='The app records <b>when</b> availability is given and when Saturday duties are filled. From this it shows a <b>planning score per class and per duty</b> (not per person): ready early (by Tuesday), just in time (by Friday 20:00) or missing. It is used only to plan Saturdays and starts again every school year.';
+var PST={W:['🌟 Well-planned','P'],A:['⭐ Almost well-planned','L'],O:['⚠️ Often missing','A']};
+var PSW={E:'✅ Early',T:'✅ In time',O:'⏳ open',M:'❌ Missing',X:'–'};
+function psCut(x){var d=new Date(x+'T12:00:00');d.setDate(d.getDate()-1);d.setHours(20,0,0,0);return d}
+function psClosed(x){return new Date()>=psCut(x)}
+function psTagOf(c){var n=c.E+c.T+c.M;if(n<3)return '';if(c.M>=2&&c.M/n>=.25)return 'O';if(c.E/n>=.6)return 'W';return 'A'}
+function psPill(t){return t&&PST[t]?'<span class="pill '+PST[t][1]+'" style="white-space:nowrap">'+PST[t][0]+'</span>':'<span class="pill" style="background:#eef1f7;color:var(--mu);white-space:nowrap">⏳ Not enough Saturdays yet</span>'}
+function psWeek(w){return '<span style="white-space:nowrap;'+(w==='M'?'color:var(--no);font-weight:600':w==='O'?'color:#8A6100':'')+'">'+(PSW[w]||'–')+'</span>'}
+function psSent(c,k){var n=c.E+c.T+c.M;if(!n)return 'No finished Saturday counted yet.';var w=k==='cls'?'ready':'covered',p=[];
+ if(c.E)p.push(w+' early for <b>'+c.E+'</b>');if(c.T)p.push('just in time for <b>'+c.T+'</b>');
+ var t='Over the last '+n+' Saturday'+(n>1?'s':'')+' '+(k==='cls'?'your class was ':'it was ')+(p.length?p.join(' and '):'never ready in time');
+ if(c.M)t+=(p.length?', but ':' – ')+'<span style="color:var(--no);font-weight:600">'+(k==='cls'?'not ready':'not covered')+' for '+c.M+' ❌</span>';return t+'.'}
+function psInfo(k){var r={cls:'a teacher of the class has given availability',adm:'someone is on that duty',pc:'someone is on that duty (assigned or signed up)'}[k]||'it is ready';
+ gModal('<h3 style="margin-top:0">ⓘ What do these tags mean?</h3><p class="muted" style="margin-top:0">"Ready" means: '+r+'.</p>'+
+ '<div style="margin:6px 0">'+psPill('W')+' mostly ready by <b>Tuesday</b> (at least 6 of 10 Saturdays)</div><div style="margin:6px 0">'+psPill('A')+' mostly ready, but often only <b>Wednesday – Friday 20:00</b></div><div style="margin:6px 0">'+psPill('O')+' nobody by <b>Friday 20:00</b> on at least 2 Saturdays (a quarter or more)</div>'+
+ '<p class="muted" style="font-size:12px">Counted over the last 8 school Saturdays of this school year; holidays don\'t count. A tag appears after 3 Saturdays. This week stays live until Friday 20:00 (✅ Early · ✅ In time · ⏳ open), then it is final (❌ Missing if nobody).<br><br>'+PSINFO+'</p><div class="row"><button class="btn" onclick="gClose()">OK</button></div>')}
+function psSum(items){var c={E:0,T:0,M:0};items.forEach(function(i){c.E+=i.c8.E;c.T+=i.c8.T;c.M+=i.c8.M});return c}
+function psTog(k){S.psOpen=S.psOpen||{};S.psOpen[k]=!S.psOpen[k];var b=$('psb_'+k),a=$('psa_'+k);if(b)b.style.display=S.psOpen[k]?'block':'none';if(a)a.textContent=S.psOpen[k]?'▴':'▾'}
+function psCards(){var P=S.data&&S.data.pscore;if(!P||!P.groups||!P.groups.length)return '';S.psOpen=S.psOpen||{};var wk=P.week?fmt(P.week).replace(/ \d{4}$/,''):'';
+ return P.groups.map(function(g){var k=g.k,one=g.items.length===1,tag=one?g.items[0].tag:psTagOf(psSum(g.items));
+  var title=k==='cls'?(one?'🏫 '+esc(g.items[0].name):'🏫 Your classes'):k==='adm'?'🛡️ Saturday duties':'🤝 Parent Council duties';
+  var go=k==='cls'?['avail','Answer now']:k==='adm'?['aduty','Assign now']:['pc','Assign now'];
+  var rows=g.items.map(function(i){var open=i.week==='O';return '<div style="border-top:1px solid #e3e7ef;padding:8px 0"><div class="row" style="justify-content:space-between;gap:6px"><b>'+esc(i.name)+'</b>'+psPill(i.tag)+'</div>'+
+   '<div style="font-size:13px;margin-top:3px">This Saturday'+(wk?' ('+wk+')':'')+': '+psWeek(i.week)+(open&&!P.weekClosed?' <a href="#" onclick="go(\''+go[0]+'\');return false" style="margin-left:6px">'+go[1]+' →</a>':'')+'</div>'+
+   '<div class="muted" style="font-size:13px;margin-top:2px">'+psSent(i.c8,k)+'</div></div>'}).join('');
+  return '<div class="card" style="padding:10px 14px"><div class="row" style="justify-content:space-between;gap:6px;cursor:pointer" onclick="psTog(\''+k+'\')"><b>'+title+'</b><span class="row" style="gap:6px;align-items:center">'+psPill(tag)+'<a href="#" title="What does this mean?" onclick="event.stopPropagation();psInfo(\''+k+'\');return false" style="text-decoration:none;font-weight:700">ⓘ</a><span id="psa_'+k+'">'+(S.psOpen[k]?'▴':'▾')+'</span></span></div>'+
+   '<div id="psb_'+k+'" style="display:'+(S.psOpen[k]?'block':'none')+';margin-top:6px">'+rows+'</div></div>'}).join('')}
+function psNotice(){try{if(localStorage.getItem('erhts_psinfo'))return}catch(e){return}var P=S.data&&S.data.pscore;if(!P||!P.groups||!P.groups.length)return;if($('gmodal')&&$('gmodal').innerHTML)return;
+ gModal('<h3 style="margin-top:0">ℹ️ New: planning score</h3><p>'+PSINFO+'</p><p class="muted" style="font-size:13px">You find it at the top of your Home page (tap it to open). Thank you for helping us plan every Saturday!</p><div class="row"><button class="btn" onclick="try{localStorage.setItem(\'erhts_psinfo\',\'1\')}catch(e){}gClose()">OK</button></div>')}
+/* Reports → Planning score (all admins) */
+function vPsr(){$('app').innerHTML='<div class="spin">Loading…</div>';call('planReport',S.token).then(function(r){S.psr=r;drawPsr()})}
+function drawPsr(){var r=S.psr,y=S.psY,wv=S.psWV,wk=r.week?fmt(r.week).replace(/ \d{4}$/,''):'';
+ var tb=function(on,f,l){return '<button class="btn '+(on?'':'sec ')+'sm" onclick="'+f+'">'+l+'</button>'};
+ var h='<div class="card"><h2 style="margin:0">📊 Planning score</h2><div class="muted">School year '+esc(r.year)+' · per class and per duty (no person is scored) · early = by Tuesday, in time = by Friday 20:00</div>'+
+  '<div class="row" style="gap:6px;margin-top:10px">'+tb(!wv,'S.psWV=0;drawPsr()','Overview')+tb(wv,'S.psWV=1;drawPsr()','Week by week')+'<span style="width:10px"></span>'+tb(!y,'S.psY=0;drawPsr()','Last 8 Saturdays')+tb(y,'S.psY=1;drawPsr()','Whole school year')+'</div></div>';
+ var ds=r.dates.filter(function(d){return r.groups.some(function(g){return g.items.some(function(i){return i.hist[d]&&i.hist[d]!=='X'})})});if(!y)ds=ds.slice(-9);
+ r.groups.forEach(function(g){var k=g.k,ic=k==='cls'?'🏫':k==='adm'?'🛡️':'🤝';h+='<div class="card"><div class="row" style="justify-content:space-between"><b>'+ic+' '+esc(g.title)+'</b><a href="#" onclick="psInfo(\''+k+'\');return false" style="text-decoration:none;font-weight:700">ⓘ</a></div>';
+  if(!wv){h+='<div style="overflow-x:auto"><table style="font-size:13px;margin-top:6px"><tr><th>'+(k==='cls'?'Class':'Duty')+'</th><th>This Sat'+(wk?' '+r.week.slice(8)+'.'+r.week.slice(5,7)+'.':'')+'</th><th>Tag</th><th>Saturdays</th></tr>'+g.items.map(function(i){var c=y?i.cy:i.c8,t=y?i.tagY:i.tag;
+    return '<tr><td><b>'+esc(i.name)+'</b></td><td>'+psWeek(i.week)+'</td><td>'+psPill(t)+'</td><td>'+c.E+' early · '+c.T+' in time · '+(c.M?'<span style="color:var(--no);font-weight:600">'+c.M+' missing</span>':'0 missing')+'</td></tr>'}).join('')+'</table></div>'}
+  else{var dr=ds.slice().reverse();h+='<div class="muted" style="font-size:12px">Newest Saturday first.</div><div style="overflow-x:auto"><table style="font-size:12px;margin-top:6px"><tr><th>'+(k==='cls'?'Class':'Duty')+'</th>'+dr.map(function(d){return '<th class="nw">'+d.slice(8)+'.'+d.slice(5,7)+'</th>'}).join('')+'</tr>'+g.items.map(function(i){
+    return '<tr><td class="nw"><b>'+esc(i.name)+'</b></td>'+dr.map(function(d){var v=i.hist[d]||'X';return '<td class="nw">'+(v==='E'?'Early':v==='T'?'In time':v==='M'?'<span style="color:var(--no);font-weight:600">Missing ❌</span>':v==='O'?'<span style="color:#8A6100">open</span>':'<span class="muted">–</span>')+'</td>'}).join('')+'</tr>'}).join('')+'</table></div>'}
+  h+='</div>'});
+ h+='<p class="muted" style="font-size:12px">"–" = not counted (before the app was used for this, or entered only after that Saturday). Parent Council duties are counted from 12.12.2026. Updated '+esc(r.at.slice(11))+'.</p>';
+ $('app').innerHTML=h}
 /* v44: staff who have not agreed this school year see the declaration right after login */
-function loginConsent(){var u=S.data&&S.data.user;if(!u||u.parentOnly||u.consent||S.lcAsked||!S.token)return;S.lcAsked=true;needConsent(function(){toast('✅ Thank you – declaration saved')})}
+function loginConsent(){var u=S.data&&S.data.user;if(u&&!u.parentOnly&&u.consent&&S.token)psNotice();if(!u||u.parentOnly||u.consent||S.lcAsked||!S.token)return;S.lcAsked=true;needConsent(function(){toast('✅ Thank you – declaration saved')})}
 </script></body></html>
