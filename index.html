@@ -168,7 +168,7 @@ function doLogout(){call('logout',S.token);S.token='';S.data=null;localStorage.r
 
 /* ---------- shell ---------- */
 /* v74b: a remembered date that is already past moves on to the next school Saturday (unless someone picked that past date on purpose) */
-var APPV='2026-12-08a';
+var APPV='2026-12-08b';
 function nextSat(){var t=todayS();return ((S.data&&S.data.dates)||[]).filter(function(x){return x>=t})[0]||S.curDate||S.date}
 /* v75: after 10 min without a tap (or with the phone locked / app in the background) the app
    - reloads itself if a newer version is published,
@@ -1246,8 +1246,8 @@ function psPill(t){return t&&PST[t]?'<span class="pill '+PST[t][1]+'" style="whi
 function psWeek(w){return '<span style="white-space:nowrap;'+(w==='M'?'color:var(--no);font-weight:600':w==='O'?'color:#8A6100':'')+'">'+(PSW[w]||'–')+'</span>'}
 function psSent(c,k){var n=c.E+c.T+c.M;if(!n)return 'No finished Saturday counted yet.';var w=k==='cls'?'ready':'covered',p=[];
  if(c.E)p.push(w+' early for <b>'+c.E+'</b>');if(c.T)p.push('just in time for <b>'+c.T+'</b>');
- var t='Over the last '+n+' Saturday'+(n>1?'s':'')+' '+(k==='cls'?'your class was ':'it was ')+(p.length?p.join(' and '):'never ready in time');
- if(c.M)t+=(p.length?', but ':' – ')+'<span style="color:var(--no);font-weight:600">'+(k==='cls'?'not ready':'not covered')+' for '+c.M+' ❌</span>';return t+'.'}
+ var t='Over the last '+n+' Saturday'+(n>1?'s':'')+' '+(k==='cls'?'your class was ':'it was ')+p.join(' and ');
+ if(c.M)t+=(p.length?', but ':'')+'<span style="color:var(--no);font-weight:600">'+(k==='cls'?'not ready':'not covered')+' for '+c.M+' ❌</span>';return t+'.'}
 function psInfo(k){var r={cls:'a teacher of the class has given availability',adm:'someone is on that duty',pc:'someone is on that duty (assigned or signed up)'}[k]||'it is ready';
  gModal('<h3 style="margin-top:0">ⓘ What do these tags mean?</h3><p class="muted" style="margin-top:0">"Ready" means: '+r+'.</p>'+
  '<div style="margin:6px 0">'+psPill('W')+' mostly ready by <b>Tuesday</b> (at least 6 of 10 Saturdays)</div><div style="margin:6px 0">'+psPill('A')+' mostly ready, but often only <b>Wednesday – Friday 20:00</b></div><div style="margin:6px 0">'+psPill('O')+' nobody by <b>Friday 20:00</b> on at least 2 Saturdays (a quarter or more)</div>'+
@@ -1255,7 +1255,7 @@ function psInfo(k){var r={cls:'a teacher of the class has given availability',ad
 function psSum(items){var c={E:0,T:0,M:0};items.forEach(function(i){c.E+=i.c8.E;c.T+=i.c8.T;c.M+=i.c8.M});return c}
 function psTog(k){S.psOpen=S.psOpen||{};S.psOpen[k]=!S.psOpen[k];var b=$('psb_'+k),a=$('psa_'+k);if(b)b.style.display=S.psOpen[k]?'block':'none';if(a)a.textContent=S.psOpen[k]?'▴':'▾'}
 function psCards(){var P=S.data&&S.data.pscore;if(!P||!P.groups||!P.groups.length)return '';S.psOpen=S.psOpen||{};var wk=P.week?fmt(P.week).replace(/ \d{4}$/,''):'';
- return P.groups.map(function(g){var k=g.k,one=g.items.length===1,tag=one?g.items[0].tag:psTagOf(psSum(g.items));
+ return P.groups.map(function(g){var k=g.k,one=g.items.length===1,tg=g.items.filter(function(i){return i.tag}),tag=one?g.items[0].tag:(tg.length?psTagOf(psSum(tg)):'');
   var title=k==='cls'?(one?'🏫 '+esc(g.items[0].name):'🏫 Your classes'):k==='adm'?'🛡️ Saturday duties':'🤝 Parent Council duties';
   var go=k==='cls'?['avail','Answer now']:k==='adm'?['aduty','Assign now']:['pc','Assign now'];
   var rows=g.items.map(function(i){var open=i.week==='O';return '<div style="border-top:1px solid #e3e7ef;padding:8px 0"><div class="row" style="justify-content:space-between;gap:6px"><b>'+esc(i.name)+'</b>'+psPill(i.tag)+'</div>'+
