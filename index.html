@@ -168,7 +168,7 @@ function doLogout(){call('logout',S.token);S.token='';S.data=null;localStorage.r
 
 /* ---------- shell ---------- */
 /* v74b: a remembered date that is already past moves on to the next school Saturday (unless someone picked that past date on purpose) */
-var APPV='2026-12-08b';
+var APPV='2026-12-08c';
 function nextSat(){var t=todayS();return ((S.data&&S.data.dates)||[]).filter(function(x){return x>=t})[0]||S.curDate||S.date}
 /* v75: after 10 min without a tap (or with the phone locked / app in the background) the app
    - reloads itself if a newer version is published,
@@ -1241,8 +1241,8 @@ var PST={W:['🌟 Well-planned','P'],A:['⭐ Almost well-planned','L'],O:['⚠�
 var PSW={E:'✅ Early',T:'✅ In time',O:'⏳ open',M:'❌ Missing',X:'–'};
 function psCut(x){var d=new Date(x+'T12:00:00');d.setDate(d.getDate()-1);d.setHours(20,0,0,0);return d}
 function psClosed(x){return new Date()>=psCut(x)}
-function psTagOf(c){var n=c.E+c.T+c.M;if(n<3)return '';if(c.M>=2&&c.M/n>=.25)return 'O';if(c.E/n>=.6)return 'W';return 'A'}
-function psPill(t){return t&&PST[t]?'<span class="pill '+PST[t][1]+'" style="white-space:nowrap">'+PST[t][0]+'</span>':'<span class="pill" style="background:#eef1f7;color:var(--mu);white-space:nowrap">⏳ Not enough Saturdays yet</span>'}
+function psTagOf(c){var n=c.E+c.T+c.M;if(!n)return '';if(c.M/n>=.25)return 'O';if(c.E/n>=.6)return 'W';return 'A'}
+function psPill(t){return t&&PST[t]?'<span class="pill '+PST[t][1]+'" style="white-space:nowrap">'+PST[t][0]+'</span>':'<span class="pill" style="background:#eef1f7;color:var(--mu);white-space:nowrap">⏳ No Saturday counted yet</span>'}
 function psWeek(w){return '<span style="white-space:nowrap;'+(w==='M'?'color:var(--no);font-weight:600':w==='O'?'color:#8A6100':'')+'">'+(PSW[w]||'–')+'</span>'}
 function psSent(c,k){var n=c.E+c.T+c.M;if(!n)return 'No finished Saturday counted yet.';var w=k==='cls'?'ready':'covered',p=[];
  if(c.E)p.push(w+' early for <b>'+c.E+'</b>');if(c.T)p.push('just in time for <b>'+c.T+'</b>');
@@ -1250,8 +1250,8 @@ function psSent(c,k){var n=c.E+c.T+c.M;if(!n)return 'No finished Saturday counte
  if(c.M)t+=(p.length?', but ':'')+'<span style="color:var(--no);font-weight:600">'+(k==='cls'?'not ready':'not covered')+' for '+c.M+' ❌</span>';return t+'.'}
 function psInfo(k){var r={cls:'a teacher of the class has given availability',adm:'someone is on that duty',pc:'someone is on that duty (assigned or signed up)'}[k]||'it is ready';
  gModal('<h3 style="margin-top:0">ⓘ What do these tags mean?</h3><p class="muted" style="margin-top:0">"Ready" means: '+r+'.</p>'+
- '<div style="margin:6px 0">'+psPill('W')+' mostly ready by <b>Tuesday</b> (at least 6 of 10 Saturdays)</div><div style="margin:6px 0">'+psPill('A')+' mostly ready, but often only <b>Wednesday – Friday 20:00</b></div><div style="margin:6px 0">'+psPill('O')+' nobody by <b>Friday 20:00</b> on at least 2 Saturdays (a quarter or more)</div>'+
- '<p class="muted" style="font-size:12px">Counted over the last 8 school Saturdays of this school year; holidays don\'t count. A tag appears after 3 Saturdays. This week stays live until Friday 20:00 (✅ Early · ✅ In time · ⏳ open), then it is final (❌ Missing if nobody).<br><br>'+PSINFO+'</p><div class="row"><button class="btn" onclick="gClose()">OK</button></div>')}
+ '<div style="margin:6px 0">'+psPill('W')+' mostly ready by <b>Tuesday</b> (at least 6 of 10 Saturdays)</div><div style="margin:6px 0">'+psPill('A')+' mostly ready, but often only <b>Wednesday – Friday 20:00</b></div><div style="margin:6px 0">'+psPill('O')+' nobody by <b>Friday 20:00</b> on a quarter or more of the Saturdays</div>'+
+ '<p class="muted" style="font-size:12px">Counted from Sat 5 Dec 2026 (Parent Council duties from 12 Dec) over the last 8 school Saturdays; holidays don\'t count. This week stays live until Friday 20:00 (✅ Early · ✅ In time · ⏳ open), then it is final (❌ Missing if nobody).<br><br>'+PSINFO+'</p><div class="row"><button class="btn" onclick="gClose()">OK</button></div>')}
 function psSum(items){var c={E:0,T:0,M:0};items.forEach(function(i){c.E+=i.c8.E;c.T+=i.c8.T;c.M+=i.c8.M});return c}
 function psTog(k){S.psOpen=S.psOpen||{};S.psOpen[k]=!S.psOpen[k];var b=$('psb_'+k),a=$('psa_'+k);if(b)b.style.display=S.psOpen[k]?'block':'none';if(a)a.textContent=S.psOpen[k]?'▴':'▾'}
 function psCards(){var P=S.data&&S.data.pscore;if(!P||!P.groups||!P.groups.length)return '';S.psOpen=S.psOpen||{};var wk=P.week?fmt(P.week).replace(/ \d{4}$/,''):'';
@@ -1278,7 +1278,7 @@ function drawPsr(){var r=S.psr,y=S.psY,wv=S.psWV,wk=r.week?fmt(r.week).replace(/
   else{var dr=ds.slice().reverse();h+='<div class="muted" style="font-size:12px">Newest Saturday first.</div><div style="overflow-x:auto"><table style="font-size:12px;margin-top:6px"><tr><th>'+(k==='cls'?'Class':'Duty')+'</th>'+dr.map(function(d){return '<th class="nw">'+d.slice(8)+'.'+d.slice(5,7)+'</th>'}).join('')+'</tr>'+g.items.map(function(i){
     return '<tr><td class="nw"><b>'+esc(i.name)+'</b></td>'+dr.map(function(d){var v=i.hist[d]||'X';return '<td class="nw">'+(v==='E'?'Early':v==='T'?'In time':v==='M'?'<span style="color:var(--no);font-weight:600">Missing ❌</span>':v==='O'?'<span style="color:#8A6100">open</span>':'<span class="muted">–</span>')+'</td>'}).join('')+'</tr>'}).join('')+'</table></div>'}
   h+='</div>'});
- h+='<p class="muted" style="font-size:12px">"–" = not counted (before the app was used for this, or entered only after that Saturday). Parent Council duties are counted from 12.12.2026. Updated '+esc(r.at.slice(11))+'.</p>';
+ h+='<p class="muted" style="font-size:12px">"–" = not counted (before the app was used for this, or entered only after that Saturday). Counting starts on 05.12.2026 (Parent Council duties on 12.12.2026). Updated '+esc(r.at.slice(11))+'.</p>';
  $('app').innerHTML=h}
 /* v44: staff who have not agreed this school year see the declaration right after login */
 function loginConsent(){var u=S.data&&S.data.user;if(u&&!u.parentOnly&&u.consent&&S.token)psNotice();if(!u||u.parentOnly||u.consent||S.lcAsked||!S.token)return;S.lcAsked=true;needConsent(function(){toast('✅ Thank you – declaration saved')})}
