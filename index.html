@@ -168,7 +168,7 @@ function doLogout(){call('logout',S.token);S.token='';S.data=null;localStorage.r
 
 /* ---------- shell ---------- */
 /* v74b: a remembered date that is already past moves on to the next school Saturday (unless someone picked that past date on purpose) */
-var APPV='2026-12-08e';
+var APPV='2026-12-08f';
 function nextSat(){var t=todayS();return ((S.data&&S.data.dates)||[]).filter(function(x){return x>=t})[0]||S.curDate||S.date}
 /* v75: after 10 min without a tap (or with the phone locked / app in the background) the app
    - reloads itself if a newer version is published,
@@ -1242,16 +1242,16 @@ var PSW={E:'✅ Early',T:'✅ In time',O:'⏳ open',M:'❌ Missing',X:'–'};
 function psCut(x){var d=new Date(x+'T12:00:00');d.setDate(d.getDate()-1);d.setHours(20,0,0,0);return d}
 function psClosed(x){return new Date()>=psCut(x)}
 function psTagOf(c){var n=c.E+c.T+c.M;if(!n)return '';if(c.M/n>=.25)return 'O';if(c.E/n>=.6)return 'W';return 'A'}
-function psPill(t){return t&&PST[t]?'<span class="pill '+PST[t][1]+'" style="white-space:nowrap">'+PST[t][0]+'</span>':'<span class="pill" style="background:#eef1f7;color:var(--mu);white-space:nowrap">⏳ No Saturday counted yet</span>'}
+function psPill(t){return t&&PST[t]?'<span class="pill '+PST[t][1]+'" style="white-space:nowrap">'+PST[t][0]+'</span>':'<span class="pill" style="background:#eef1f7;color:var(--mu);white-space:nowrap">⏳ Waiting for this Saturday</span>'}
 function psWeek(w){return '<span style="white-space:nowrap;'+(w==='M'?'color:var(--no);font-weight:600':w==='O'?'color:#8A6100':'')+'">'+(PSW[w]||'–')+'</span>'}
-function psSent(c,k,one){var n=c.E+c.T+c.M;if(!n)return 'No finished Saturday counted yet.';var w=k==='cls'?'ready':'covered',p=[];
+function psSent(c,k,one){var n=c.E+c.T+c.M;if(!n)return 'Nothing counted yet – this Saturday counts as soon as it is ready (or at Friday 20:00).';var w=k==='cls'?'ready':'covered',p=[];
  if(c.E)p.push(w+' early for <b>'+c.E+'</b>');if(c.T)p.push('just in time for <b>'+c.T+'</b>');
  var t='Over the last '+n+' Saturday'+(n>1?'s':'')+' '+(k==='cls'?(one?'your class was ':'the class was '):'it was ')+p.join(' and ');
  if(c.M)t+=(p.length?', but ':'')+'<span style="color:var(--no);font-weight:600">'+(k==='cls'?'not ready':'not covered')+' for '+c.M+' ❌</span>';return t+'.'}
 function psInfo(k){var r={cls:'a teacher of the class has given availability',adm:'someone is on that duty',pc:'someone is on that duty (assigned or signed up)'}[k]||'it is ready';
  gModal('<h3 style="margin-top:0">ⓘ What do these tags mean?</h3><p class="muted" style="margin-top:0">"Ready" means: '+r+'.</p>'+
  '<div style="margin:6px 0">'+psPill('W')+' mostly ready by <b>Tuesday</b> (at least 6 of 10 Saturdays)</div><div style="margin:6px 0">'+psPill('A')+' mostly ready, but often only <b>Wednesday – Friday 20:00</b></div><div style="margin:6px 0">'+psPill('O')+' nobody by <b>Friday 20:00</b> on a quarter or more of the Saturdays</div>'+
- '<p class="muted" style="font-size:12px">Counted from Sat 12 Dec 2026 over the last 8 school Saturdays; holidays don\'t count. This week stays live until Friday 20:00 (✅ Early · ✅ In time · ⏳ open), then it is final (❌ Missing if nobody).<br><br>'+PSINFO+'</p><div class="row"><button class="btn" onclick="gClose()">OK</button></div>')}
+ '<p class="muted" style="font-size:12px">Counted from Sat 12 Dec 2026 over the last 8 school Saturdays; holidays don\'t count. This Saturday counts as soon as it is ready (✅ Early · ✅ In time); if it is still ⏳ open at Friday 20:00 it counts as ❌ Missing.<br><br>'+PSINFO+'</p><div class="row"><button class="btn" onclick="gClose()">OK</button></div>')}
 function psSum(items){var c={E:0,T:0,M:0};items.forEach(function(i){c.E+=i.c8.E;c.T+=i.c8.T;c.M+=i.c8.M});return c}
 function psTog(k){S.psOpen=S.psOpen||{};S.psOpen[k]=!S.psOpen[k];var b=$('psb_'+k),a=$('psa_'+k);if(b)b.style.display=S.psOpen[k]?'block':'none';if(a)a.textContent=S.psOpen[k]?'▴':'▾'}
 function psCards(){var P=S.data&&S.data.pscore;if(!P||!P.groups||!P.groups.length)return '';S.psOpen=S.psOpen||{};var wk=P.week?fmt(P.week).replace(/ \d{4}$/,''):'';
