@@ -168,7 +168,7 @@ function doLogout(){call('logout',S.token);S.token='';S.data=null;localStorage.r
 
 /* ---------- shell ---------- */
 /* v74b: a remembered date that is already past moves on to the next school Saturday (unless someone picked that past date on purpose) */
-var APPV='2026-12-08o';
+var APPV='2026-12-08p';
 function nextSat(){var t=todayS();return ((S.data&&S.data.dates)||[]).filter(function(x){return x>=t})[0]||S.curDate||S.date}
 /* v75: after 10 min without a tap (or with the phone locked / app in the background) the app
    - reloads itself if a newer version is published,
@@ -1255,7 +1255,7 @@ function psInfo(k,top){var r={cls:'a teacher of the class said ✅ I can teach (
 function psSum(items){var c={E:0,T:0,M:0};items.forEach(function(i){c.E+=i.c8.E;c.T+=i.c8.T;c.M+=i.c8.M});return c}
 function psTog(k){S.psOpen=S.psOpen||{};S.psOpen[k]=!S.psOpen[k];var b=$('psb_'+k),a=$('psa_'+k);if(b)b.style.display=S.psOpen[k]?'block':'none';if(a)a.textContent=S.psOpen[k]?'▴':'▾'}
 function psCards(){var P=S.data&&S.data.pscore;if(!P||!P.groups||!P.groups.length)return '';S.psOpen=S.psOpen||{};var wk=P.week?fmt(P.week).replace(/ \d{4}$/,''):'';
- return P.groups.filter(function(g){return g.k!=='cls'}).map(function(g){var k=g.k,one=g.items.length===1,tg=g.items.filter(function(i){return i.tag}),tag=one?g.items[0].tag:(tg.length?psTagOf(psSum(tg)):'');
+ return P.groups.filter(function(g){return g.k!=='cls'||S.data.user.admin}).map(function(g){var k=g.k,one=g.items.length===1,tg=g.items.filter(function(i){return i.tag}),tag=one?g.items[0].tag:(tg.length?psTagOf(psSum(tg)):'');
   var title=k==='cls'?(S.data.user.admin?'🏫 Classes':one?'🏫 '+esc(g.items[0].name):'🏫 Your classes'):k==='adm'?'🛡️ Saturday duties':'🤝 Parent Council duties';
   var go=k==='cls'?(S.data.user.admin?['agrid','Check now']:['avail','Answer now']):k==='adm'?['aduty','Assign now']:['pc','Assign now'];
   var rows=psShort(g,k,wk,go,P)+'<div style="display:none">'+g.items.map(function(i){var open=i.week==='O';return '<div style="border-top:1px solid #e3e7ef;padding:8px 0"><div class="row" style="justify-content:space-between;gap:6px"><b>'+esc(i.name)+'</b>'+psPill(i.tag)+'</div>'+
@@ -1277,9 +1277,9 @@ function psDutyTag(n){var i=psItem('pc',n);if(!i)return '';return ' <span style=
 function psItemInfo(k,n){var i=psItem(k,n),P=S.data.pscore;if(!i)return;var wk=P.week?fmt(P.week).replace(/ \d{4}$/,''):'';
  psInfo(k,'<h3 style="margin-top:0">'+esc(n)+' '+psPill(i.tag)+'</h3><div style="font-size:14px">This Saturday'+(wk?' ('+wk+')':'')+': '+psWeek(i.week,i,k)+'</div><div class="muted" style="font-size:14px;margin:4px 0 14px">'+psSent(i.c8,k)+'</div>')}
 function psGrpInfo(k){var g=psGrp(k),P=S.data.pscore;if(!g)return;var wk=P.week?fmt(P.week).replace(/ \d{4}$/,''):'';
- psInfo(k,'<h3 style="margin-top:0">'+(k==='adm'?'🛡️ Saturday duties':'🤝 Parent Council duties')+'</h3>'+g.items.filter(function(i){return i.week!=='X'||i.c8.E+i.c8.T+i.c8.M}).map(function(i){return '<div style="border-top:1px solid #e3e7ef;padding:7px 0"><div class="row" style="justify-content:space-between;gap:6px"><b>'+esc(i.name)+'</b>'+psPill(i.tag)+'</div><div style="font-size:13px">This Saturday'+(wk?' ('+wk+')':'')+': '+psWeek(i.week,i,k)+'</div><div class="muted" style="font-size:13px">'+psSent(i.c8,k)+'</div></div>'}).join('')+'<div style="height:12px"></div>')}
+ psInfo(k,'<h3 style="margin-top:0">'+(k==='cls'?'🏫 Classes':k==='adm'?'🛡️ Saturday duties':'🤝 Parent Council duties')+'</h3>'+g.items.filter(function(i){return i.week!=='X'||i.c8.E+i.c8.T+i.c8.M}).map(function(i){return '<div style="border-top:1px solid #e3e7ef;padding:7px 0"><div class="row" style="justify-content:space-between;gap:6px"><b>'+esc(i.name)+'</b>'+psPill(i.tag)+'</div><div style="font-size:13px">This Saturday'+(wk?' ('+wk+')':'')+': '+psWeek(i.week,i,k)+'</div><div class="muted" style="font-size:13px">'+psSent(i.c8,k)+'</div></div>'}).join('')+'<div style="height:12px"></div>')}
 function psShort(g,k,wk,go,P){var open=g.items.filter(function(i){return i.week==='O'});
- if(P.weekClosed||!open.length)return '<div style="font-size:13px">'+(open.length?'':'✅ All '+(k==='adm'?'admin duties':'duties')+' covered for '+wk)+'</div>';
+ if(P.weekClosed||!open.length)return '<div style="font-size:13px">'+(open.length?'':'✅ All '+(k==='cls'?'classes have a teacher':k==='adm'?'admin duties covered':'duties covered')+' for '+wk)+'</div>';
  return '<div style="font-size:13px">⏳ Still open for '+wk+': <b>'+open.map(function(i){return esc(i.name)}).join(', ')+'</b> <a href="#" onclick="go(\''+go[0]+'\');return false" style="margin-left:4px">'+go[1]+' →</a></div>'}
 function psAdmTags(){var g=psGrp('adm');if(!g)return '';return '<div class="card" style="padding:10px 14px"><div class="row" style="gap:10px;flex-wrap:wrap;align-items:center"><b>Planning score</b>'+g.items.map(function(i){return '<span style="white-space:nowrap;font-size:13px">'+esc(i.name)+' '+psPill(i.tag)+' <a href="#" onclick="psItemInfo(\'adm\',\''+psQ(i.name)+'\');return false" style="text-decoration:none;font-weight:700">ⓘ</a></span>'}).join('')+'</div></div>'}
 function pcFutureSats(){var t=todayS(),ds=((S.pcd&&S.pcd.dates)||S.data.dates||[]).filter(function(d){return d>=t});var sel=S.pcDate&&S.pcDate>=t?S.pcDate:ds[0];return ds.map(function(d){return '<option value="'+d+'"'+(d===sel?' selected':'')+'>'+fmt(d)+'</option>'}).join('')}
