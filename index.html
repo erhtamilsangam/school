@@ -168,7 +168,7 @@ function doLogout(){call('logout',S.token);S.token='';S.data=null;localStorage.r
 
 /* ---------- shell ---------- */
 /* v74b: a remembered date that is already past moves on to the next school Saturday (unless someone picked that past date on purpose) */
-var APPV='2026-12-08n';
+var APPV='2026-12-08o';
 function nextSat(){var t=todayS();return ((S.data&&S.data.dates)||[]).filter(function(x){return x>=t})[0]||S.curDate||S.date}
 /* v75: after 10 min without a tap (or with the phone locked / app in the background) the app
    - reloads itself if a newer version is published,
@@ -1026,7 +1026,7 @@ function vKids(){$('app').innerHTML='<div class="spin">Loading…</div>';call('p
 function kidsPC(){var l=(S.data&&S.data.pcToday)||[];if(!l.length)return '';
  var who=function(x){var n=[];if(x.primary)n.push(esc(x.primary.name));if(x.secondary)n.push(esc(x.secondary.name));(x.more||[]).forEach(function(q){n.push(esc(q.name))});(x.helpers||[]).forEach(function(h){n.push(esc(h.name)+(h.note?' <span class="muted">('+esc(h.note)+')</span>':''))});return n.length?n.join(', '):'<span class="muted">–</span>'};
  return '<div class="card"><h3 style="margin:0 0 6px">👥 Parent Council – '+fmt(S.date)+'</h3><table>'+l.map(function(x){return '<tr><td class="nw" style="vertical-align:top;width:40%">'+(DICON[x.duty]||'•')+' <b>'+esc(x.duty)+'</b></td><td>'+who(x)+'</td></tr>'}).join('')+'</table></div>'}
-function drawKids(){hwSeen(S.pv);var r=S.pv,h='<div class="card"><h2 style="margin:0">Vanakkam 🙏</h2><div class="muted">Your children at ERH Tamil School</div></div>'+
+function drawKids(){hwSeen(S.pv);var r=S.pv,h='<div class="card"><h2 style="margin:0">Vanakkam 🙏</h2><div class="muted">Your children at ERH Tamil School</div></div>'+feePayBox(r.kids)+
  adminDutyCard()+kidsPC()+'<div class="card" style="background:var(--onb)"><b>🙋 Saturday helpers</b><div class="muted">Every Saturday runs on parents\' help – tea, snacks, floors and more. See where help is needed and sign up in one tap.</div><button class="btn sm" style="margin-top:8px" onclick="go(\'vol\')">🤲 See where help is needed</button></div>';
  r.kids.forEach(function(k){
   h+='<div class="card"><div class="row" style="justify-content:space-between"><div><h2 style="margin:0">'+esc(k.name)+'</h2><div class="muted">'+esc(k.cls)+' · ID '+esc(k.id)+'</div>'+(k.fee?'<div style="margin-top:6px">'+feeTag(k.fee,k.fee.year,true)+'</div>':'')+'</div>'+(k.pct==null?'':'<span class="pill '+(k.pct>=80?'P':k.pct>=60?'L':'A')+'" style="font-size:15px">Attendance '+k.pct+'%</span>')+'</div>';
@@ -1314,6 +1314,13 @@ function pcClr(a){var box=a.parentElement,inp=box.querySelector('.pq');if(!inp)r
 function pcDelPlace(a,key){var box=a.parentElement,inp=box.querySelector('.pq');S.pcEx=S.pcEx||{};
  if(inp&&inp.value){if(!window.confirm('Remove this person from the duty?'))return;inp.value='';box.style.display='none';pcAuto();return}
  if(S.pcEx[key]>0)S.pcEx[key]--;drawPC()}
+
+/* parents: one "Pay school fee" box when at least one child's fee is not yet paid */
+var FEE_PAY_URL='https://tally.so/r/rDPdAL';
+function feePayBox(kids){var o=(kids||[]).filter(function(k){return k.fee&&(k.fee.status||'Open')==='Open'});if(!o.length)return '';
+ return '<div class="card" style="border:2px solid var(--no);background:#fff5f6"><b>❗ School fee '+esc(o[0].fee.year||'')+' not yet paid for: '+o.map(function(k){return esc(k.name)}).join(', ')+'</b>'+
+  '<div class="muted" style="font-size:13px;margin:4px 0 10px">Please pay with the form below. After payment the status changes to ⏳ being checked and then ✅ Paid.</div>'+
+  '<a class="btn" href="'+FEE_PAY_URL+'" target="_blank" rel="noopener" style="text-decoration:none;display:inline-block">💳 Pay school fee</a></div>'}
 function psNotice(){try{if(localStorage.getItem('erhts_psinfo'))return}catch(e){return}var P=S.data&&S.data.pscore;if(!P||!P.groups||!P.groups.length)return;if($('gmodal')&&$('gmodal').innerHTML)return;
  gModal('<h3 style="margin-top:0">ℹ️ New: planning score</h3><p>'+PSINFO+'</p><p class="muted" style="font-size:13px">You find it at the top of your Home page (tap it to open). Thank you for helping us plan every Saturday!</p><div class="row"><button class="btn" onclick="try{localStorage.setItem(\'erhts_psinfo\',\'1\')}catch(e){}gClose()">OK</button></div>')}
 /* Reports → Planning score (all admins) */
