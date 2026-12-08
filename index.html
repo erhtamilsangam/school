@@ -168,7 +168,7 @@ function doLogout(){call('logout',S.token);S.token='';S.data=null;localStorage.r
 
 /* ---------- shell ---------- */
 /* v74b: a remembered date that is already past moves on to the next school Saturday (unless someone picked that past date on purpose) */
-var APPV='2026-12-08l';
+var APPV='2026-12-08m';
 function nextSat(){var t=todayS();return ((S.data&&S.data.dates)||[]).filter(function(x){return x>=t})[0]||S.curDate||S.date}
 /* v75: after 10 min without a tap (or with the phone locked / app in the background) the app
    - reloads itself if a newer version is published,
@@ -1297,7 +1297,8 @@ function pcNeedGo(){var a=S.pcNA,sc=(document.querySelector('input[name=pcna]:ch
 function pcIds(x){return [x.p,x.s].concat(x.m||[]).filter(Boolean)}
 function pcCell(x,need,sh){var ids=pcIds(x),n=Math.max(need||0,ids.length),o=[];for(var i=0;i<n;i++)o.push(sh(ids[i]));return o.join(', ')||'–'}
 function pcPlaces(d,x,need){var ids=pcIds(x),ex=(S.pcEx||{})[S.pcDate+'|'+d.name]||0,n=Math.max(need||0,ids.length)+ex,h='<div class="row" style="gap:8px">';
- for(var i=0;i<n;i++)h+='<div class="muted" style="flex:1;min-width:150px">Person '+(i+1)+(i>=(need||0)?' <span style="font-size:11px">(extra)</span>':'')+'<br>'+pkBtn('pq',ids[i]||'')+'</div>';
+ var key=psQ(S.pcDate+'|'+d.name);for(var i=0;i<n;i++){var xt=i>=(need||0);h+='<div class="muted" style="flex:1;min-width:150px">Person '+(i+1)+(xt?' <span style="font-size:11px">(extra)</span>':'')+
+  (xt?' <a href="#" style="font-size:12px;color:var(--no);float:right" onclick="pcDelPlace(this,\''+key+'\');return false">🗑 remove</a>':ids[i]?' <a href="#" style="font-size:12px;float:right" onclick="pcClr(this);return false">✕ remove name</a>':'')+'<br>'+pkBtn('pq',ids[i]||'')+'</div>'}
  return h+'</div><a href="#" style="font-size:12px" onclick="pcAddAsk(\''+psQ(d.name)+'\','+(need||0)+');return false">＋ add one more person</a>'}
 function pcAddAsk(name,need){var D=fmt(S.pcDate).replace(/ \d{4}$/,'');S.pcAA={name:name,need:need};
  gModal('<h3 style="margin-top:0">'+(DICON[name]||'')+' '+esc(name)+': one more person</h3>'+
@@ -1308,6 +1309,11 @@ function pcAddGo(){var a=S.pcAA,sc=(document.querySelector('input[name=pcaa]:che
  if(sc==='day'){S.pcEx=S.pcEx||{};var k=S.pcDate+'|'+a.name;S.pcEx[k]=(S.pcEx[k]||0)+1;drawPC();return}
  var d=S.pcd.duties.filter(function(x){return x.name===a.name})[0];if(!d)return;
  call('saveDuty',S.token,{name:d.name,oldName:d.name,order:d.order,active:true,slots:a.need+1,open:d.open,askNote:d.askNote,phone:d.phone,date:S.pcDate,year:S.pcY}).then(function(r){S.pcd=r;drawPC();toast('✅ '+(a.need+1)+' people needed from '+fmt(S.pcDate).replace(/ \d{4}$/,''));quietBoot()})}
+
+function pcClr(a){var box=a.parentElement,inp=box.querySelector('.pq');if(!inp)return;inp.value='';var bt=box.querySelector('button');if(bt)bt.innerHTML=pkLabel('')+' <span style="float:right">✏️</span>';a.remove();pcAuto()}
+function pcDelPlace(a,key){var box=a.parentElement,inp=box.querySelector('.pq');S.pcEx=S.pcEx||{};
+ if(inp&&inp.value){if(!window.confirm('Remove this person from the duty?'))return;inp.value='';box.style.display='none';pcAuto();return}
+ if(S.pcEx[key]>0)S.pcEx[key]--;drawPC()}
 function psNotice(){try{if(localStorage.getItem('erhts_psinfo'))return}catch(e){return}var P=S.data&&S.data.pscore;if(!P||!P.groups||!P.groups.length)return;if($('gmodal')&&$('gmodal').innerHTML)return;
  gModal('<h3 style="margin-top:0">ℹ️ New: planning score</h3><p>'+PSINFO+'</p><p class="muted" style="font-size:13px">You find it at the top of your Home page (tap it to open). Thank you for helping us plan every Saturday!</p><div class="row"><button class="btn" onclick="try{localStorage.setItem(\'erhts_psinfo\',\'1\')}catch(e){}gClose()">OK</button></div>')}
 /* Reports → Planning score (all admins) */
