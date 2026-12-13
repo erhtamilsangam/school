@@ -168,7 +168,7 @@ function doLogout(){call('logout',S.token);S.token='';S.data=null;localStorage.r
 
 /* ---------- shell ---------- */
 /* v74b: a remembered date that is already past moves on to the next school Saturday (unless someone picked that past date on purpose) */
-var APPV='2026-12-13c';
+var APPV='2026-12-13d';
 function nextSat(){var t=todayS();return ((S.data&&S.data.dates)||[]).filter(function(x){return x>=t})[0]||S.curDate||S.date}
 /* v75: after 10 min without a tap (or with the phone locked / app in the background) the app
    - reloads itself if a newer version is published,
@@ -1049,13 +1049,15 @@ function nextDue(up){return up&&up.length?up[0]:''}
 function vHW(){if(!S.hwCls){go('home');return}$('app').innerHTML='<div class="spin">Loading homework…</div>';call('hwList',S.token,S.hwCls).then(function(r){S.hwl=r;drawHW()})}
 function drawHW(){var r=S.hwl,h='<div class="card"><button class="btn sec sm" onclick="go(\'home\')">← Back</button><h2 style="margin:10px 0 4px">📝 Homework – '+esc(r.cls)+'</h2>'+(S.hwClasses.length>1?'<div>'+S.hwClasses.map(function(c){return '<span class="chip'+(c===S.hwCls?' on':'')+'" onclick="S.hwCls=\''+c+'\';vHW()">'+esc(c)+'</span>'}).join('')+'</div>':'')+'</div>';
  h+='<div class="card"><h3>Give homework</h3><input id="hwt" placeholder="What to do, e.g. Workbook page 12–13" style="width:100%"><textarea id="hwd" placeholder="Details (optional)" style="width:100%;margin-top:8px;min-height:60px"></textarea>'+
-  '<div class="row" style="margin-top:8px"><input id="hwl" placeholder="Link to PDF / video (optional)" style="flex:1;min-width:180px"><label class="muted">Due <select id="hwdue">'+r.upcoming.map(function(d){return '<option value="'+d+'">'+fmt(d)+'</option>'}).join('')+'</select></label></div>'+
+  '<div class="row" style="margin-top:8px"><input id="hwl" placeholder="Link to PDF / video (optional)" style="flex:1;min-width:180px"><label class="muted">Given on <select id="hwgiv" onchange="hwGivCh()"><option value="">Today</option>'+(r.past||[]).filter(function(d){return d!==new Date().toISOString().slice(0,10)}).map(function(d){return '<option value="'+d+'">'+fmt(d)+' (late entry)</option>'}).join('')+'</select></label><label class="muted">Due <select id="hwdue">'+r.upcoming.map(function(d){return '<option value="'+d+'">'+fmt(d)+'</option>'}).join('')+'</select></label></div>'+
   '<button class="btn" style="margin-top:10px" onclick="saveHW()">➕ Give homework</button></div>';
  h+='<div class="card"><h3>Homework this year</h3>'+(r.list.length?r.list.map(function(x){return '<div class="sess"><div class="row" style="justify-content:space-between"><div><b>'+esc(x.title)+'</b><div class="muted">Given '+fmt(x.date)+' · due '+(x.due?fmt(x.due):'–')+'</div>'+(x.details?'<div style="margin-top:4px">'+esc(x.details)+'</div>':'')+(x.link?'<div><a href="'+esc(x.link)+'" target="_blank" rel="noopener">🔗 open link</a></div>':'')+'</div><span class="pill '+(x.marked?'P':'L')+'">'+(x.marked?x.done+'/'+r.students+' done':'not checked')+'</span></div>'+
   '<div class="row" style="margin-top:8px"><button class="btn sm" onclick="openHWC(\''+x.id+'\')">✅ Check homework</button><button class="btn sec sm" onclick="editHW(\''+x.id+'\')">✏️ Edit</button><button class="btn sec sm" style="color:var(--no);border-color:var(--no)" onclick="delHW(\''+x.id+'\')">🗑</button></div></div>'}).join(''):'<p class="muted">No homework given yet.</p>')+'</div>';
  $('app').innerHTML=h}
+/* v93: homework given on a past school Saturday (late entry) – due = a later school Saturday */
+function hwGivCh(){var g=$('hwgiv').value,r=S.hwl,ds=g?(r.year||[]).filter(function(d){return d>g}):r.upcoming;$('hwdue').innerHTML=ds.map(function(d){return '<option value="'+d+'">'+fmt(d)+'</option>'}).join('')}
 function saveHW(){var t=$('hwt').value.trim();if(!t){toast('Please enter the homework');return}
- call('hwSave',S.token,{cls:S.hwCls,title:t,details:$('hwd').value.trim(),link:$('hwl').value.trim(),due:$('hwdue').value}).then(function(r){S.hwl=r;drawHW();toast('✅ Homework given')})}
+ call('hwSave',S.token,{cls:S.hwCls,title:t,details:$('hwd').value.trim(),link:$('hwl').value.trim(),due:$('hwdue').value,given:($('hwgiv')||{}).value||''}).then(function(r){S.hwl=r;drawHW();toast('✅ Homework given')})}
 function editHW(id){var x=(S.hwl.list||[]).filter(function(y){return y.id===id})[0];if(!x)return;var ds=(S.hwl.upcoming||[]).slice();if(x.due&&ds.indexOf(x.due)<0)ds.unshift(x.due);
  openModal('<h3>✏️ Edit homework</h3><input id="ehwt" style="width:100%" value="'+esc(x.title)+'"><textarea id="ehwd" placeholder="Details (optional)" style="width:100%;margin-top:8px;min-height:60px">'+esc(x.details||'')+'</textarea>'+
   '<input id="ehwl" placeholder="Link to PDF / video (optional)" style="width:100%;margin-top:8px" value="'+esc(x.link||'')+'"><label class="muted" style="display:block;margin-top:8px">Due <select id="ehwdue"><option value="">–</option>'+ds.map(function(d){return '<option value="'+d+'"'+(d===x.due?' selected':'')+'>'+fmt(d)+'</option>'}).join('')+'</select></label>'+
