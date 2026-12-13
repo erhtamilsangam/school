@@ -168,7 +168,7 @@ function doLogout(){call('logout',S.token);S.token='';S.data=null;localStorage.r
 
 /* ---------- shell ---------- */
 /* v74b: a remembered date that is already past moves on to the next school Saturday (unless someone picked that past date on purpose) */
-var APPV='2026-12-13b';
+var APPV='2026-12-13c';
 function nextSat(){var t=todayS();return ((S.data&&S.data.dates)||[]).filter(function(x){return x>=t})[0]||S.curDate||S.date}
 /* v75: after 10 min without a tap (or with the phone locked / app in the background) the app
    - reloads itself if a newer version is published,
@@ -926,7 +926,7 @@ function gcalHtml(){var c=S.ci;if(!c)return '<div class="card" id="gcal"><h3>�
  '<div style="margin:8px 0">'+st+'</div>';
  h+='<div class="row" style="align-items:center;gap:10px;flex-wrap:wrap"><label class="row" style="gap:6px;align-items:center;cursor:pointer"><input type="checkbox" '+(c.on?'checked':'')+' onchange="calShareSet(this)"> <b>Share with parents &amp; staff</b></label>'+
  '<span class="muted" style="font-size:12px">'+(c.on?'ON · '+(c.shared||0)+' of '+(c.want||0)+' people added'+(sh.pending?' · '+sh.pending+' still to add (40 per 10 min)':'')+(L.shareErr?' · ⚠️ '+esc(L.shareErr):''):'OFF · nobody gets access or emails yet · '+(c.want||0)+' people would get it')+'</span></div>'+
- '<div class="muted" style="font-size:12px;margin-top:4px">When ON: read-only for parents of active students and active staff. Google emails each new person "shared a calendar with you". Leavers are removed automatically (no email). People added by hand are not touched.</div>'+
+ '<div class="muted" style="font-size:12px;margin-top:4px">When ON: read-only for parents of active students and active staff. Google emails each new person "shared a calendar with you". Leavers are removed automatically (no email). Only school app people can see it – anyone added by hand in Google Calendar is removed, and edit rights are set back to read-only.</div>'+
  '<div class="row" style="margin-top:8px;gap:8px">'+(c.id?'<a class="btn sec sm" href="'+calAddUrl(c.id)+'" target="_blank" rel="noopener">👀 Open in Google Calendar</a>':'')+'<button class="btn sec sm" onclick="calSyncNow()">🔄 Check now</button></div>';
  var today=new Date().toISOString().slice(0,10),sp=(c.special||[]);
  h+='<h3 style="margin-top:14px">⭐ Special days</h3><div class="muted" style="font-size:13px">Extra sessions for some or all classes (practice, exams…). Shown in the calendar only – not counted as school Saturdays for attendance or planning.</div>';
