@@ -168,7 +168,7 @@ function doLogout(){call('logout',S.token);S.token='';S.data=null;localStorage.r
 
 /* ---------- shell ---------- */
 /* v74b: a remembered date that is already past moves on to the next school Saturday (unless someone picked that past date on purpose) */
-var APPV='2026-12-13d';
+var APPV='2026-12-13e';
 function nextSat(){var t=todayS();return ((S.data&&S.data.dates)||[]).filter(function(x){return x>=t})[0]||S.curDate||S.date}
 /* v75: after 10 min without a tap (or with the phone locked / app in the background) the app
    - reloads itself if a newer version is published,
@@ -922,10 +922,10 @@ function calHow(){openModal('<h3>📅 Add the school calendar</h3>'+
 function gcalHtml(){var c=S.ci;if(!c)return '<div class="card" id="gcal"><h3>📅 Google calendar "ERH Tamil School"</h3><div class="muted">Loading…</div></div>';
  var L=c.last||{},s=L.sync||{},sh=L.share||{};
  var st=!c.id?'⏳ Not created yet – it is set up on the server first.':'✅ Calendar ready'+(L.at?' · last check '+esc(L.at):'')+(L.err?' · <span style="color:var(--no)">⚠️ '+esc(L.err)+'</span>':'');
- var h='<div class="card" id="gcal"><h3>📅 Google calendar "ERH Tamil School"</h3><div class="muted" style="font-size:13px">Filled only from this page. Checked every 10 minutes – anything added or changed directly in Google Calendar is removed or reset.</div>'+calCfgHtml(c)+
+ var h='<div class="card" id="gcal"><h3>📅 Google calendar "ERH Tamil School"</h3><div class="muted" style="font-size:13px">Filled only from this page. Changes made here are written at once; a regular check also removes or resets anything added or changed directly in Google Calendar and updates who has access.</div>'+calCfgHtml(c)+calFreqHtml(c)+
  '<div style="margin:8px 0">'+st+'</div>';
  h+='<div class="row" style="align-items:center;gap:10px;flex-wrap:wrap"><label class="row" style="gap:6px;align-items:center;cursor:pointer"><input type="checkbox" '+(c.on?'checked':'')+' onchange="calShareSet(this)"> <b>Share with parents &amp; staff</b></label>'+
- '<span class="muted" style="font-size:12px">'+(c.on?'ON · '+(c.shared||0)+' of '+(c.want||0)+' people added'+(sh.pending?' · '+sh.pending+' still to add (40 per 10 min)':'')+(L.shareErr?' · ⚠️ '+esc(L.shareErr):''):'OFF · nobody gets access or emails yet · '+(c.want||0)+' people would get it')+'</span></div>'+
+ '<span class="muted" style="font-size:12px">'+(c.on?'ON · '+(c.shared||0)+' of '+(c.want||0)+' people added'+(sh.pending?' · '+sh.pending+' still to add (40 per check)':'')+(L.shareErr?' · ⚠️ '+esc(L.shareErr):''):'OFF · nobody gets access or emails yet · '+(c.want||0)+' people would get it')+'</span></div>'+
  '<div class="muted" style="font-size:12px;margin-top:4px">When ON: read-only for parents of active students and active staff. Google emails each new person "shared a calendar with you". Leavers are removed automatically (no email). Only school app people can see it – anyone added by hand in Google Calendar is removed, and edit rights are set back to read-only.</div>'+
  '<div class="row" style="margin-top:8px;gap:8px">'+(c.id?'<a class="btn sec sm" href="'+calAddUrl(c.id)+'" target="_blank" rel="noopener">👀 Open in Google Calendar</a>':'')+'<button class="btn sec sm" onclick="calSyncNow()">🔄 Check now</button></div>';
  var today=new Date().toISOString().slice(0,10),sp=(c.special||[]);
@@ -945,6 +945,8 @@ function calCfgEdit(){var f=S.ci.cfg;
  '<div class="row" style="justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn sec" onclick="closeModal()">Cancel</button><button class="btn" onclick="calCfgSave()">💾 Save</button></div>')}
 function calCfgSave(){var c={place:$('cf_place').value.trim()};CALK.forEach(function(k){var p='cf_'+k[0]+'_';c[k[0]]={on:$(p+'on').checked,t:$(p+'t').value.trim(),s:$(p+'s').value,e:$(p+'e').value}});
  call('calSaveCfg',S.token,c).then(function(r){S.ci=r;closeModal();$('gcal').outerHTML=gcalHtml();toast('✅ Saved – the calendar is updated within a minute')})}
+function calFreqHtml(c){if(!c.freqs)return '';return '<div class="row" style="align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap"><b style="font-size:13px">🔁 Regular check</b><select onchange="calFreqSet(this.value)">'+Object.keys(c.freqs).map(function(k){return '<option value="'+k+'"'+(c.freq===k?' selected':'')+'>'+esc(c.freqs[k])+'</option>'}).join('')+'</select><span class="muted" style="font-size:12px">Less often = fewer Google resources; new families then get access later (or tap 🔄 Check now).</span></div>'}
+function calFreqSet(f){call('calSetFreq',S.token,f).then(function(c){S.ci=c;$('gcal').outerHTML=gcalHtml();toast('✅ Check frequency: '+c.freqs[c.freq])})}
 function calShareSet(cb){var on=cb.checked;if(on&&!window.confirm('Share the calendar now?\n\nGoogle will email every parent of an active student and every active staff member that "ERH Tamilsangam shared a calendar" with them (about '+((S.ci&&S.ci.want)||0)+' people, 40 every 10 minutes).\n\nOnly do this after the old calendar is removed.')){cb.checked=false;return}
  call('calSetShare',S.token,on).then(function(c){S.ci=c;$('gcal').outerHTML=gcalHtml();toast(on?'✅ Sharing ON – people are added within the next minutes':'Sharing OFF')})}
 function calSyncNow(){toast('Checking the calendar…');call('calSyncNow',S.token).then(function(c){S.ci=c;$('gcal').outerHTML=gcalHtml();var s=(c.last&&c.last.sync)||{};toast('✅ Done · '+(s.created||0)+' added · '+(s.updated||0)+' fixed · '+(s.removed||0)+' removed')})}
