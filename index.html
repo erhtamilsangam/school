@@ -168,7 +168,7 @@ function doLogout(){call('logout',S.token);S.token='';S.data=null;localStorage.r
 
 /* ---------- shell ---------- */
 /* v74b: a remembered date that is already past moves on to the next school Saturday (unless someone picked that past date on purpose) */
-var APPV='2026-12-13a';
+var APPV='2026-12-13b';
 function nextSat(){var t=todayS();return ((S.data&&S.data.dates)||[]).filter(function(x){return x>=t})[0]||S.curDate||S.date}
 /* v75: after 10 min without a tap (or with the phone locked / app in the background) the app
    - reloads itself if a newer version is published,
@@ -912,7 +912,7 @@ function drawCal(){var ys=[];S.cal.forEach(function(r){if(ys.indexOf(r.year)<0)y
 /* ---------- v89: Google calendar "ERH Tamil School" (filled from the app; read-only for parents & staff) ---------- */
 function calAddUrl(id){return 'https://calendar.google.com/calendar/u/0/r?cid='+encodeURIComponent(id)}
 function calAddCard(){var d=S.data||{};if(!d.calId||!d.calOn)return '';
- return '<div class="card"><b>📅 School calendar in your phone</b><div class="muted" style="font-size:13px;margin:4px 0 8px">All school Saturdays (leave 9:30 · school 10:00–12:45 · pick-up 12:00–12:30) and special days, always up to date. Add it once:</div>'+
+ return '<div class="card"><b>📅 School calendar in your phone</b><div class="muted" style="font-size:13px;margin:4px 0 8px">All school Saturdays and special days, always up to date. Add it once:</div>'+
  '<a class="btn sm" href="'+calAddUrl(d.calId)+'" target="_blank" rel="noopener">➕ Add to Google Calendar</a> <button class="btn sec sm" onclick="calHow()">🍎 iPhone / help</button></div>'}
 function calHow(){openModal('<h3>📅 Add the school calendar</h3>'+
  '<p><b>Android / Google Calendar</b><br>1. Tap <b>➕ Add to Google Calendar</b> and confirm <b>Add</b>.<br>2. If it does not show on your phone: Google Calendar app → ☰ → Settings → <b>ERH Tamil School</b> → switch on <b>Sync</b>.</p>'+
@@ -922,7 +922,7 @@ function calHow(){openModal('<h3>📅 Add the school calendar</h3>'+
 function gcalHtml(){var c=S.ci;if(!c)return '<div class="card" id="gcal"><h3>📅 Google calendar "ERH Tamil School"</h3><div class="muted">Loading…</div></div>';
  var L=c.last||{},s=L.sync||{},sh=L.share||{};
  var st=!c.id?'⏳ Not created yet – it is set up on the server first.':'✅ Calendar ready'+(L.at?' · last check '+esc(L.at):'')+(L.err?' · <span style="color:var(--no)">⚠️ '+esc(L.err)+'</span>':'');
- var h='<div class="card" id="gcal"><h3>📅 Google calendar "ERH Tamil School"</h3><div class="muted" style="font-size:13px">Filled only from this page. Every school Saturday shows: 🚗 Leave 9:30–9:40 · Regular Tamil School 10:00–12:45 (or "Tamil School – <i>note</i>") · 👋 Pick-up 12:00–12:30, at '+esc(c.place||'')+'. Checked every 10 minutes – anything added or changed directly in Google Calendar is removed or reset.</div>'+
+ var h='<div class="card" id="gcal"><h3>📅 Google calendar "ERH Tamil School"</h3><div class="muted" style="font-size:13px">Filled only from this page. Checked every 10 minutes – anything added or changed directly in Google Calendar is removed or reset.</div>'+calCfgHtml(c)+
  '<div style="margin:8px 0">'+st+'</div>';
  h+='<div class="row" style="align-items:center;gap:10px;flex-wrap:wrap"><label class="row" style="gap:6px;align-items:center;cursor:pointer"><input type="checkbox" '+(c.on?'checked':'')+' onchange="calShareSet(this)"> <b>Share with parents &amp; staff</b></label>'+
  '<span class="muted" style="font-size:12px">'+(c.on?'ON · '+(c.shared||0)+' of '+(c.want||0)+' people added'+(sh.pending?' · '+sh.pending+' still to add (40 per 10 min)':'')+(L.shareErr?' · ⚠️ '+esc(L.shareErr):''):'OFF · nobody gets access or emails yet · '+(c.want||0)+' people would get it')+'</span></div>'+
@@ -932,6 +932,19 @@ function gcalHtml(){var c=S.ci;if(!c)return '<div class="card" id="gcal"><h3>�
  h+='<h3 style="margin-top:14px">⭐ Special days</h3><div class="muted" style="font-size:13px">Extra sessions for some or all classes (practice, exams…). Shown in the calendar only – not counted as school Saturdays for attendance or planning.</div>';
  h+=sp.length?'<table style="margin-top:6px"><tr><th>Date</th><th>Time</th><th>Title</th><th></th></tr>'+sp.map(function(x){return '<tr'+(x.date<today?' style="opacity:.6"':'')+'><td class="nw">'+fmt(x.date)+'</td><td class="nw">'+esc(x.start)+'–'+esc(x.end)+'</td><td>'+esc(x.title)+'<div class="muted" style="font-size:11px">👥 '+(esc(x.classes)||'All classes')+'</div>'+(x.place?'<div class="muted" style="font-size:11px">📍 '+esc(x.place)+'</div>':'')+'</td><td class="nw"><button class="btn sec sm" onclick="spEdit(\''+esc(x.id)+'\')">✏️</button> <button class="btn sec sm" style="color:var(--no);border-color:var(--no)" onclick="spDel(\''+esc(x.id)+'\')">🗑</button></td></tr>'}).join('')+'</table>':'<div class="muted" style="margin-top:6px">No special days yet.</div>';
  h+='<button class="btn sm" style="margin-top:8px" onclick="spEdit()">➕ Add special day</button></div>';return h}
+var CALK=[['leave','🚗 Leave'],['school','🏫 School'],['pick','👋 Pick-up']];
+function calCfgHtml(c){var f=c.cfg;if(!f)return '';
+ return '<div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--onb)"><div class="row" style="justify-content:space-between;align-items:center"><b style="font-size:13px">⚙️ Each school Saturday shows</b><button class="btn sec sm" onclick="calCfgEdit()">✏️ Edit</button></div>'+
+ CALK.map(function(k){var x=f[k[0]];return '<div style="font-size:13px;margin-top:3px'+(x.on?'':';opacity:.5;text-decoration:line-through')+'">'+esc(x.s)+'–'+esc(x.e)+' · '+esc(x.t)+(k[0]==='school'?' <span class="muted">(or "Tamil School – <i>note</i>")</span>':'')+'</div>'}).join('')+
+ '<div class="muted" style="font-size:12px;margin-top:3px">📍 '+esc(f.place)+'</div></div>'}
+function calCfgEdit(){var f=S.ci.cfg;
+ openModal('<h3>⚙️ Calendar entries for every school Saturday</h3><p class="muted" style="font-size:13px">Changes are applied to all school Saturdays (past and future) within a minute. On a Saturday with a note, the school entry is called "Tamil School – <i>note</i>".</p>'+
+ CALK.map(function(k){var x=f[k[0]];return '<div style="border:1px solid #e5e7ef;border-radius:10px;padding:8px;margin-bottom:8px"><label class="row" style="gap:6px;align-items:center"><input type="checkbox" id="cf_'+k[0]+'_on" '+(x.on?'checked':'')+'> <b>'+k[1]+'</b> <span class="muted" style="font-size:12px">(show)</span></label>'+
+  '<input id="cf_'+k[0]+'_t" value="'+esc(x.t)+'" style="width:100%;margin-top:6px"><div class="row" style="gap:8px;margin-top:6px"><label class="muted">From<br><input type="time" id="cf_'+k[0]+'_s" value="'+esc(x.s)+'"></label><label class="muted">To<br><input type="time" id="cf_'+k[0]+'_e" value="'+esc(x.e)+'"></label></div></div>'}).join('')+
+ '<label class="muted">📍 Place</label><input id="cf_place" value="'+esc(f.place)+'" style="width:100%">'+
+ '<div class="row" style="justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn sec" onclick="closeModal()">Cancel</button><button class="btn" onclick="calCfgSave()">💾 Save</button></div>')}
+function calCfgSave(){var c={place:$('cf_place').value.trim()};CALK.forEach(function(k){var p='cf_'+k[0]+'_';c[k[0]]={on:$(p+'on').checked,t:$(p+'t').value.trim(),s:$(p+'s').value,e:$(p+'e').value}});
+ call('calSaveCfg',S.token,c).then(function(r){S.ci=r;closeModal();$('gcal').outerHTML=gcalHtml();toast('✅ Saved – the calendar is updated within a minute')})}
 function calShareSet(cb){var on=cb.checked;if(on&&!window.confirm('Share the calendar now?\n\nGoogle will email every parent of an active student and every active staff member that "ERH Tamilsangam shared a calendar" with them (about '+((S.ci&&S.ci.want)||0)+' people, 40 every 10 minutes).\n\nOnly do this after the old calendar is removed.')){cb.checked=false;return}
  call('calSetShare',S.token,on).then(function(c){S.ci=c;$('gcal').outerHTML=gcalHtml();toast(on?'✅ Sharing ON – people are added within the next minutes':'Sharing OFF')})}
 function calSyncNow(){toast('Checking the calendar…');call('calSyncNow',S.token).then(function(c){S.ci=c;$('gcal').outerHTML=gcalHtml();var s=(c.last&&c.last.sync)||{};toast('✅ Done · '+(s.created||0)+' added · '+(s.updated||0)+' fixed · '+(s.removed||0)+' removed')})}
