@@ -168,7 +168,7 @@ function doLogout(){call('logout',S.token);S.token='';S.data=null;localStorage.r
 
 /* ---------- shell ---------- */
 /* v74b: a remembered date that is already past moves on to the next school Saturday (unless someone picked that past date on purpose) */
-var APPV='2026-12-12a';
+var APPV='2026-12-13a';
 function nextSat(){var t=todayS();return ((S.data&&S.data.dates)||[]).filter(function(x){return x>=t})[0]||S.curDate||S.date}
 /* v75: after 10 min without a tap (or with the phone locked / app in the background) the app
    - reloads itself if a newer version is published,
@@ -307,6 +307,7 @@ function vHome(){var d=S.data, my=d.mySessions;
  my.forEach(function(s){var comb=s.classes.length>1;h+='<div class="card sess today"><div class="muted">'+fmt(S.date)+(s.room?' · '+esc(s.room):'')+'</div><h3 style="margin:4px 0">'+s.classes.join(' + ')+' '+(comb?'<span class="pill comb">Combined</span>':'')+(s.mode==='Online'?' <span class="pill O">Online</span>':'')+psClsTag(s.classes)+'</h3>'+
   teamLine(s)+
   statLine(s)+'<div class="row" style="margin-top:10px"><button class="btn" onclick="openMark(\''+s.id+'\')">📋 Mark attendance</button><button class="btn sec" onclick="openHW(\''+s.classes.join('|')+'\')">📝 Give homework</button><button class="btn sec" onclick="quickHWC(\''+s.classes.join('|')+'\')">✅ Check homework</button></div></div>'});
+ h+=calAddCard();
  $('app').innerHTML=h}
 
 /* v51: who of the class's teachers is coming this Saturday (teachers see their own classes, admins all) */
@@ -901,13 +902,52 @@ function saveCls(){var n=$('cn').value.trim();if(!n){toast('Enter a class name')
  call('saveClass',S.token,{name:n,isNew:!S.cedit,order:$('co').value,teachers:$('ct').value.trim(),backup:$('cb').value.trim(),active:$('ca').checked}).then(function(l){S.cls=l;closeModal();drawCls();toast('✅ Class saved');load(S.date)})}
 
 /* ---------- school calendar (admin) ---------- */
-function vCal(){$('app').innerHTML='<div class="spin">Loading…</div>';call('listCalendar',S.token).then(function(l){S.cal=l;var ys=l.map(function(r){return r.year});S.calY=S.calY&&ys.indexOf(S.calY)>=0?S.calY:(ys.indexOf(syear(new Date().toISOString().slice(0,10)))>=0?syear(new Date().toISOString().slice(0,10)):ys[ys.length-1]);drawCal()})}
+function vCal(){$('app').innerHTML='<div class="spin">Loading…</div>';S.ci=S.ci||null;call('calInfo',S.token).then(function(c){S.ci=c;if(S.cal&&$('gcal'))$('gcal').outerHTML=gcalHtml()},function(){});call('listCalendar',S.token).then(function(l){S.cal=l;var ys=l.map(function(r){return r.year});S.calY=S.calY&&ys.indexOf(S.calY)>=0?S.calY:(ys.indexOf(syear(new Date().toISOString().slice(0,10)))>=0?syear(new Date().toISOString().slice(0,10)):ys[ys.length-1]);drawCal()})}
 function drawCal(){var ys=[];S.cal.forEach(function(r){if(ys.indexOf(r.year)<0)ys.push(r.year)});var rows=S.cal.filter(function(r){return r.year===S.calY}),today=new Date().toISOString().slice(0,10);
  var h='<div class="card"><h2>School calendar</h2><p class="muted">These are the school Saturdays used everywhere in the app. Notes (e.g. "Annual Day") are shown to teachers.</p><div>'+ys.map(function(y){return '<span class="chip'+(y===S.calY?' on':'')+'" onclick="S.calY=\''+y+'\';drawCal()">'+y+'</span>'}).join('')+'</div></div>';
  h+='<div class="card"><h3>Add one date</h3><div class="row"><input type="date" id="cd1"><input id="cn1" placeholder="Note (optional)" style="flex:1;min-width:150px"><button class="btn" onclick="calAdd1()">➕ Add</button></div></div>';
  h+='<div class="card"><h3>New school year</h3><p class="muted">Pick the first and last school day. The app lists every Saturday in between; untick holidays, then add them.</p><div class="row"><label class="muted">From <input type="date" id="cy1"></label><label class="muted">To <input type="date" id="cy2"></label><button class="btn sec" onclick="calGen()">List Saturdays</button></div><div id="cgen"></div></div>';
  h+='<div class="card"><h3>School year '+esc(S.calY||'')+' · '+rows.length+' Saturdays</h3><table><tr><th>Date</th><th>Note</th><th class="hm">Marked</th><th></th></tr>'+rows.map(function(r){return '<tr'+(r.date<today?' style="opacity:.65"':'')+'><td class="nw">'+fmt(r.date)+'</td><td><input value="'+esc(r.note)+'" placeholder="add note…" style="width:100%;padding:6px 8px;font-size:13px" onchange="calNote(\''+r.date+'\',this.value)"></td><td class="hm">'+(r.marked?r.marked+' rows':'–')+'</td><td>'+(r.marked?'':'<button class="btn sec sm" style="color:var(--no);border-color:var(--no)" onclick="calDel(\''+r.date+'\')">🗑</button>')+'</td></tr>'}).join('')+'</table></div>';
- $('app').innerHTML=h}
+ $('app').innerHTML=h.replace('<div class="card"><h3>Add one date</h3>',gcalHtml()+'<div class="card"><h3>Add one date</h3>')}
+/* ---------- v89: Google calendar "ERH Tamil School" (filled from the app; read-only for parents & staff) ---------- */
+function calAddUrl(id){return 'https://calendar.google.com/calendar/u/0/r?cid='+encodeURIComponent(id)}
+function calAddCard(){var d=S.data||{};if(!d.calId||!d.calOn)return '';
+ return '<div class="card"><b>📅 School calendar in your phone</b><div class="muted" style="font-size:13px;margin:4px 0 8px">All school Saturdays (leave 9:30 · school 10:00–12:45 · pick-up 12:00–12:30) and special days, always up to date. Add it once:</div>'+
+ '<a class="btn sm" href="'+calAddUrl(d.calId)+'" target="_blank" rel="noopener">➕ Add to Google Calendar</a> <button class="btn sec sm" onclick="calHow()">🍎 iPhone / help</button></div>'}
+function calHow(){openModal('<h3>📅 Add the school calendar</h3>'+
+ '<p><b>Android / Google Calendar</b><br>1. Tap <b>➕ Add to Google Calendar</b> and confirm <b>Add</b>.<br>2. If it does not show on your phone: Google Calendar app → ☰ → Settings → <b>ERH Tamil School</b> → switch on <b>Sync</b>.</p>'+
+ '<p><b>iPhone</b><br>1. Settings → Calendar → Accounts → <b>Add Account → Google</b> (with the email you use for this app). Skip if already added.<br>2. Open <a href="https://calendar.google.com/calendar/syncselect" target="_blank" rel="noopener">calendar.google.com/calendar/syncselect</a> and tick <b>ERH Tamil School</b>.<br>3. In the Calendar app tap <b>Calendars</b> and tick <b>ERH Tamil School</b>.</p>'+
+ '<p class="muted" style="font-size:12px">You can only see the calendar; dates are changed by the school in this app. Use the email you log in with here – the calendar is shared with that email.</p>'+
+ '<div class="row" style="justify-content:flex-end"><button class="btn" onclick="closeModal()">OK</button></div>')}
+function gcalHtml(){var c=S.ci;if(!c)return '<div class="card" id="gcal"><h3>📅 Google calendar "ERH Tamil School"</h3><div class="muted">Loading…</div></div>';
+ var L=c.last||{},s=L.sync||{},sh=L.share||{};
+ var st=!c.id?'⏳ Not created yet – it is set up on the server first.':'✅ Calendar ready'+(L.at?' · last check '+esc(L.at):'')+(L.err?' · <span style="color:var(--no)">⚠️ '+esc(L.err)+'</span>':'');
+ var h='<div class="card" id="gcal"><h3>📅 Google calendar "ERH Tamil School"</h3><div class="muted" style="font-size:13px">Filled only from this page. Every school Saturday shows: 🚗 Leave 9:30–9:40 · Regular Tamil School 10:00–12:45 (or "Tamil School – <i>note</i>") · 👋 Pick-up 12:00–12:30, at '+esc(c.place||'')+'. Checked every 10 minutes – anything added or changed directly in Google Calendar is removed or reset.</div>'+
+ '<div style="margin:8px 0">'+st+'</div>';
+ h+='<div class="row" style="align-items:center;gap:10px;flex-wrap:wrap"><label class="row" style="gap:6px;align-items:center;cursor:pointer"><input type="checkbox" '+(c.on?'checked':'')+' onchange="calShareSet(this)"> <b>Share with parents &amp; staff</b></label>'+
+ '<span class="muted" style="font-size:12px">'+(c.on?'ON · '+(c.shared||0)+' of '+(c.want||0)+' people added'+(sh.pending?' · '+sh.pending+' still to add (40 per 10 min)':'')+(L.shareErr?' · ⚠️ '+esc(L.shareErr):''):'OFF · nobody gets access or emails yet · '+(c.want||0)+' people would get it')+'</span></div>'+
+ '<div class="muted" style="font-size:12px;margin-top:4px">When ON: read-only for parents of active students and active staff. Google emails each new person "shared a calendar with you". Leavers are removed automatically (no email). People added by hand are not touched.</div>'+
+ '<div class="row" style="margin-top:8px;gap:8px">'+(c.id?'<a class="btn sec sm" href="'+calAddUrl(c.id)+'" target="_blank" rel="noopener">👀 Open in Google Calendar</a>':'')+'<button class="btn sec sm" onclick="calSyncNow()">🔄 Check now</button></div>';
+ var today=new Date().toISOString().slice(0,10),sp=(c.special||[]);
+ h+='<h3 style="margin-top:14px">⭐ Special days</h3><div class="muted" style="font-size:13px">Extra sessions for some or all classes (practice, exams…). Shown in the calendar only – not counted as school Saturdays for attendance or planning.</div>';
+ h+=sp.length?'<table style="margin-top:6px"><tr><th>Date</th><th>Time</th><th>Title</th><th></th></tr>'+sp.map(function(x){return '<tr'+(x.date<today?' style="opacity:.6"':'')+'><td class="nw">'+fmt(x.date)+'</td><td class="nw">'+esc(x.start)+'–'+esc(x.end)+'</td><td>'+esc(x.title)+'<div class="muted" style="font-size:11px">👥 '+(esc(x.classes)||'All classes')+'</div>'+(x.place?'<div class="muted" style="font-size:11px">📍 '+esc(x.place)+'</div>':'')+'</td><td class="nw"><button class="btn sec sm" onclick="spEdit(\''+esc(x.id)+'\')">✏️</button> <button class="btn sec sm" style="color:var(--no);border-color:var(--no)" onclick="spDel(\''+esc(x.id)+'\')">🗑</button></td></tr>'}).join('')+'</table>':'<div class="muted" style="margin-top:6px">No special days yet.</div>';
+ h+='<button class="btn sm" style="margin-top:8px" onclick="spEdit()">➕ Add special day</button></div>';return h}
+function calShareSet(cb){var on=cb.checked;if(on&&!window.confirm('Share the calendar now?\n\nGoogle will email every parent of an active student and every active staff member that "ERH Tamilsangam shared a calendar" with them (about '+((S.ci&&S.ci.want)||0)+' people, 40 every 10 minutes).\n\nOnly do this after the old calendar is removed.')){cb.checked=false;return}
+ call('calSetShare',S.token,on).then(function(c){S.ci=c;$('gcal').outerHTML=gcalHtml();toast(on?'✅ Sharing ON – people are added within the next minutes':'Sharing OFF')})}
+function calSyncNow(){toast('Checking the calendar…');call('calSyncNow',S.token).then(function(c){S.ci=c;$('gcal').outerHTML=gcalHtml();var s=(c.last&&c.last.sync)||{};toast('✅ Done · '+(s.created||0)+' added · '+(s.updated||0)+' fixed · '+(s.removed||0)+' removed')})}
+function spEdit(id){var x=id?(S.ci.special||[]).filter(function(s){return s.id===id})[0]:null;x=x||{date:'',start:'10:00',end:'12:45',title:'',place:'',classes:''};S.spSel={};String(x.classes||'').split(',').map(function(s){return s.trim()}).filter(String).forEach(function(c){S.spSel[c]=1});S.spId=id||'';
+ openModal('<h3>'+(id?'✏️ Edit':'➕ Add')+' special day</h3>'+
+ '<label class="muted">Title</label><input id="spT" value="'+esc(x.title)+'" placeholder="e.g. Annual day practice" style="width:100%">'+
+ '<div class="row" style="gap:8px;margin-top:8px"><label class="muted">Date<br><input type="date" id="spD" value="'+esc(x.date)+'"></label><label class="muted">From<br><input type="time" id="spS" value="'+esc(x.start)+'"></label><label class="muted">To<br><input type="time" id="spE" value="'+esc(x.end)+'"></label></div>'+
+ '<label class="muted" style="margin-top:8px;display:block">Place (empty = '+esc(S.ci.place||'school')+')</label><input id="spP" value="'+esc(x.place)+'" style="width:100%">'+
+ '<label class="muted" style="margin-top:8px;display:block">For which classes? (none ticked = all classes)</label><div id="spC">'+spChips()+'</div>'+
+ '<div class="row" style="justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn sec" onclick="closeModal()">Cancel</button><button class="btn" onclick="spSave()">💾 Save</button></div>')}
+function spChips(){return (S.ci.classes||[]).map(function(c){return '<span class="chip'+(S.spSel[c]?' on':'')+'" onclick="S.spSel[\''+esc(c)+'\']=!S.spSel[\''+esc(c)+'\'];$(\'spC\').innerHTML=spChips()">'+esc(c)+'</span>'}).join('')}
+function spSave(){var it={id:S.spId,title:$('spT').value.trim(),date:$('spD').value,start:$('spS').value,end:$('spE').value,place:$('spP').value.trim(),classes:(S.ci.classes||[]).filter(function(c){return S.spSel[c]})};
+ if(!it.title||!it.date){toast('Please enter a title and date');return}
+ call('calSaveSpecial',S.token,it).then(function(c){S.ci=c;closeModal();$('gcal').outerHTML=gcalHtml();toast('✅ Special day saved – in the calendar within a minute')})}
+function spDel(id){var x=(S.ci.special||[]).filter(function(s){return s.id===id})[0];if(!x||!window.confirm('Delete "'+x.title+'" on '+fmt(x.date)+'?'))return;
+ call('calDeleteSpecial',S.token,id).then(function(c){S.ci=c;$('gcal').outerHTML=gcalHtml();toast('Special day deleted')})}
 function calSaved(l){S.cal=l;drawCal();load(S.date)}
 function calNote(d,n){call('saveCalendarDates',S.token,[{date:d,note:n}]).then(function(l){S.cal=l;toast('Note saved');load(S.date)})}
 function calDel(d){if(!window.confirm('Remove '+fmt(d)+' from the school calendar?'))return;
@@ -1036,7 +1076,7 @@ function vKids(){$('app').innerHTML='<div class="spin">Loading…</div>';call('p
 function kidsPC(){var l=(S.data&&S.data.pcToday)||[];if(!l.length)return '';
  var who=function(x){var n=[];if(x.primary)n.push(esc(x.primary.name));if(x.secondary)n.push(esc(x.secondary.name));(x.more||[]).forEach(function(q){n.push(esc(q.name))});(x.helpers||[]).forEach(function(h){n.push(esc(h.name)+(h.note?' <span class="muted">('+esc(h.note)+')</span>':''))});return n.length?n.join(', '):'<span class="muted">–</span>'};
  return '<div class="card"><h3 style="margin:0 0 6px">👥 Parent Council – '+fmt(S.date)+'</h3><table>'+l.map(function(x){return '<tr><td class="nw" style="vertical-align:top;width:40%">'+(DICON[x.duty]||'•')+' <b>'+esc(x.duty)+'</b></td><td>'+who(x)+'</td></tr>'}).join('')+'</table></div>'}
-function drawKids(){hwSeen(S.pv);var r=S.pv,h='<div class="card"><h2 style="margin:0">Vanakkam 🙏</h2><div class="muted">Your children at ERH Tamil School</div></div>'+feePayBox(r.kids)+
+function drawKids(){hwSeen(S.pv);var r=S.pv,h='<div class="card"><h2 style="margin:0">Vanakkam 🙏</h2><div class="muted">Your children at ERH Tamil School</div></div>'+feePayBox(r.kids)+calAddCard()+
  adminDutyCard()+kidsPC()+'<div class="card" style="background:var(--onb)"><b>🙋 Saturday helpers</b><div class="muted">Every Saturday runs on parents\' help – tea, snacks, floors and more. See where help is needed and sign up in one tap.</div><button class="btn sm" style="margin-top:8px" onclick="go(\'vol\')">🤲 See where help is needed</button></div>';
  r.kids.forEach(function(k){
   h+='<div class="card"><div class="row" style="justify-content:space-between"><div><h2 style="margin:0">'+esc(k.name)+'</h2><div class="muted">'+esc(k.cls)+' · ID '+esc(k.id)+'</div>'+(k.fee?'<div style="margin-top:6px">'+feeTag(k.fee,k.fee.year,true)+'</div>':'')+'</div>'+(k.pct==null?'':'<span class="pill '+(k.pct>=80?'P':k.pct>=60?'L':'A')+'" style="font-size:15px">Attendance '+k.pct+'%</span>')+'</div>';
