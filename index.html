@@ -168,7 +168,7 @@ function doLogout(){call('logout',S.token);S.token='';S.data=null;localStorage.r
 
 /* ---------- shell ---------- */
 /* v74b: a remembered date that is already past moves on to the next school Saturday (unless someone picked that past date on purpose) */
-var APPV='2026-12-15a';
+var APPV='2026-12-24a';
 function nextSat(){var t=todayS();return ((S.data&&S.data.dates)||[]).filter(function(x){return x>=t})[0]||S.curDate||S.date}
 /* v75: after 10 min without a tap (or with the phone locked / app in the background) the app
    - reloads itself if a newer version is published,
@@ -254,7 +254,7 @@ function nav(){if(!PROT[S.view])wmOff();var u=S.data.user,G;
  if(u.parentOnly)G=[['👨‍👩‍👧 My children',[['kids','My children']]],['🙋 Help',[['vol','Saturday helpers']]],['📅 Calendar',[['pcal','School calendar']]],['👤 Me',[['prof','My profile']]]];
  else{G=[['🏠 Home',[['home','My classes']]],
   ['⏰ Late',u.canLate?[['late','Late arrivals']]:[]],
-  ['📊 Reports',[['tdash','📈 My dashboard']].concat(u.admin?[['dash','🏫 School dashboard'],['miss','📋 Missing attendance'],['dutyrep','🏆 Contributions per duty'],['psr','📊 Planning score']]:[])],
+  ['📊 Reports',[['tdash','📈 My dashboard']].concat(u.admin?[['dash','🏫 School dashboard'],['miss','📋 Missing attendance'],['dutyrep','🏆 Contributions per duty'],['psr','📊 Planning score'],['ssync','🔗 Sangam sync']]:[])],
   ['🗓 Planning',u.admin?[['plan','🗓 Saturday plan'],['aduty','🛡️ Admin duty'],['agrid','🙋 Teacher availability'],['cal','📅 School calendar']]:[]],
   ['📚 Library',u.canLib?[['lib','Library']]:[]],
   ['📖 Lessons',u.syllabus?[['lessons','📖 Lessons (syllabus)']]:[]],
@@ -288,7 +288,7 @@ function dateBar(){var b=$('datebar');if(!b){var a=$('app');if(!a)return;b=docum
 /* v2026-12-12: the menu and header always come back with any screen (a session left open for long could show Home without them) */
 function shellFix(){var h=$('hdr'),b=$('bnav'),n=$('nav');if(h&&h.style.display!=='flex')h.style.display='flex';if(b&&b.style.display==='none')b.style.display='';
  if(!b||!b.classList.contains('show')||!b.innerHTML||!n||n.style.display!=='flex'||!document.body.classList.contains('app'))nav()}
-function render(){if(!S.token||!S.data){if(!S.token)showLogin();return}try{shellFix()}catch(e){}setTimeout(dateBar,0);({psr:vPsr,home:vHome,avail:vAvail,poav:vPoAv,mark:vMark,dash:vDash,plan:vPlan,agrid:vGrid,msg:vMsg,people:vPeople,stud:vStud,tdash:vTDash,cls:vCls,cal:vCal,pc:vPC,pcm:vPCM,hw:vHW,hwc:vHWC,kids:vKids,vol:vVol,aduty:vADuty,prof:vProf,pcd:vPCD,pcal:vPCal,late:vLate,lib:vLib,alog:vALog,wmck:vWck,miss:vMiss,fam:vFam,dutyrep:vDutyRep,lessons:vLessons,lsday:vLsDay})[S.view]()}
+function render(){if(!S.token||!S.data){if(!S.token)showLogin();return}try{shellFix()}catch(e){}setTimeout(dateBar,0);({psr:vPsr,home:vHome,avail:vAvail,poav:vPoAv,mark:vMark,dash:vDash,plan:vPlan,agrid:vGrid,msg:vMsg,people:vPeople,stud:vStud,tdash:vTDash,cls:vCls,cal:vCal,pc:vPC,pcm:vPCM,hw:vHW,hwc:vHWC,kids:vKids,vol:vVol,aduty:vADuty,prof:vProf,pcd:vPCD,pcal:vPCal,late:vLate,lib:vLib,alog:vALog,wmck:vWck,miss:vMiss,fam:vFam,dutyrep:vDutyRep,lessons:vLessons,lsday:vLsDay,ssync:vSSync})[S.view]()}
 
 /* ---------- teacher home ---------- */
 function statLine(s){var t=s.stats;if(!t)return '';var ch=function(txt,bg,fg){return '<span style="display:inline-block;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:600;background:'+bg+';color:'+fg+';margin:6px 6px 0 0">'+txt+'</span>'};
@@ -1191,9 +1191,9 @@ function vPCal(){var d=S.data,today=new Date().toISOString().slice(0,10),ds=d.da
 
 if(S.token)load();else showLogin();
 /* ---------- v40 data protection: declaration, reason, tracking ID watermark, PDF, access log ---------- */
-var PROT={mark:'Attendance sheet',late:'Late arrivals',hwc:'Homework check',stud:'Student list',lib:'Library',dash:'School dashboard',tdash:'My dashboard',alog:'Access log',fam:'Families (Parent Council)',dutyrep:'Contributions per duty'};
+var PROT={ssync:'Sangam sync report',mark:'Attendance sheet',late:'Late arrivals',hwc:'Homework check',stud:'Student list',lib:'Library',dash:'School dashboard',tdash:'My dashboard',alog:'Access log',fam:'Families (Parent Council)',dutyrep:'Contributions per duty'};
 var DASHV={dash:1,tdash:1,fam:1};
-var AUTOR={mark:'Marking attendance',late:'Recording late arrivals',hwc:'Checking homework',stud:'Managing students',lib:'Library desk',alog:'Reviewing the access log',dutyrep:'Contributions report'};
+var AUTOR={ssync:'Checking the Sangam sync',mark:'Marking attendance',late:'Recording late arrivals',hwc:'Checking homework',stud:'Managing students',lib:'Library desk',alog:'Reviewing the access log',dutyrep:'Contributions report'};
 var REASONS=['Class follow-up','Parent meeting','Parent Council planning','Board / school report','Other'];
 var WM={on:false,last:Date.now(),r:null};
 function gModal(inner){var m=$('gmodal');if(!m){m=document.createElement('div');m.id='gmodal';document.body.appendChild(m)}
@@ -1478,4 +1478,24 @@ function drawPsr(){var r=S.psr,y=S.psY,wv=S.psWV,wk=r.week?fmt(r.week).replace(/
  $('app').innerHTML=h}
 /* v44: staff who have not agreed this school year see the declaration right after login */
 function loginConsent(){var u=S.data&&S.data.user;if(u&&!u.parentOnly&&u.consent&&S.token)psNotice();if(!u||u.parentOnly||u.consent||S.lcAsked||!S.token)return;S.lcAsked=true;needConsent(function(){toast('✅ Thank you – declaration saved')})}
+
+/* ---------- Sangam sync – step 1: report only (24 Dec 2026) ---------- */
+var SSL={match:['✅ Matched','#E8F6EE','#1E7F4F'],one:['⚠️ Email differs','#FFF6DD','#8A6100'],name:['⚠️ Likely typo','#FFF6DD','#8A6100'],conflict:['⚠️ Unclear','#FDF1EF','#A8281B'],none:['➖ Not a Sangam member','#EEF0F8','#2B3990']};
+function ssPill(m){var x=SSL[m]||[m,'#EEF0F8','#2B3990'];return '<span style="display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap;background:'+x[1]+';color:'+x[2]+'">'+x[0]+'</span>'}
+function vSSync(){$('app').innerHTML='<div class="spin">Loading…</div>';call('syncReportS',S.token).then(drawSSync,function(e){$('app').innerHTML='<div class="card"><h2>🔗 Sangam sync</h2><p class="muted">'+esc(String(e&&e.message||e))+'</p></div>'})}
+function ssNow(b){if(b){b.disabled=true;b.textContent='⏳ Syncing…'}call('syncNowS',S.token).then(function(r){toast('Sync done');drawSSync(r)},function(e){if(b){b.disabled=false;b.textContent='🔄 Sync now'}toast(String(e&&e.message||e))})}
+function ssNightly(on){call('syncNightlySet',S.token,on).then(function(r){toast(on?'Nightly sync is on':'Nightly sync is off');drawSSync(r)})}
+function drawSSync(r){var k=r.counts||{},last=(r.log||[])[0],list=r.list||[];
+ var h='<div class="card"><h2 style="margin:0">🔗 Sangam sync</h2><div class="muted">Compares the school families with the ERH Tamil Sangam memberships, by parent email (Gmail dots ignored). <b>Report only – nothing is changed in either app.</b> Only parent emails, parent names, classes, the number of students and the teacher flag are sent – never children\'s names or phone numbers.</div>';
+ if(!r.ready)h+='<p class="muted">⚠️ The sync is not set up yet.</p>';
+ h+='<div class="row" style="gap:8px;margin-top:10px;align-items:center;flex-wrap:wrap"><button class="btn sm" onclick="ssNow(this)">🔄 Sync now</button>'+(r.nightly?'<button class="btn sec sm" onclick="ssNightly(false)">🌙 Nightly sync: on – switch off</button>':'<button class="btn sec sm" onclick="ssNightly(true)">🌙 Nightly sync: off – switch on (about 2:00)</button>')+'<span class="muted">'+(last?'Last sync: '+esc(last.at)+' · '+esc(last.dir)+' · '+(last.result==='OK'?'✓':'<b style="color:#A8281B">'+esc(last.result)+'</b>'):'Not synced yet')+'</span></div></div>';
+ h+='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:0 0 12px">'+['match','one','name','conflict','none'].map(function(x){return '<div class="card" style="margin:0;padding:10px"><div style="font-size:22px;font-weight:700">'+(k[x]||0)+'</div><div class="muted" style="font-size:13px">'+SSL[x][0]+'</div></div>'}).join('')+'</div>';
+ var todo=list.filter(function(x){return x.match!=='match'}),ok=list.filter(function(x){return x.match==='match'});
+ var head='<tr><th>Result</th><th>Parents</th><th>Class</th><th>Students</th><th>Sangam ID</th><th>What differs</th></tr>';
+ function row(x){return '<tr><td>'+ssPill(x.match)+'</td><td>'+esc(x.parents)+'</td><td>'+esc(x.classes)+'</td><td style="text-align:right">'+(x.kids||'')+'</td><td style="font-family:monospace">'+esc(x.householdId||'–')+'</td><td class="muted" style="font-size:13px">'+esc(x.detail||'')+'</td></tr>'}
+ if(todo.length)h+='<div class="card" style="overflow-x:auto"><h3 style="margin-top:0">To check ('+todo.length+')</h3><table>'+head+todo.map(row).join('')+'</table></div>';
+ if(ok.length)h+='<div class="card" style="overflow-x:auto"><details><summary>Show the '+ok.length+' matched families</summary><table>'+head+ok.map(row).join('')+'</table></details></div>';
+ if((r.log||[]).length)h+='<div class="card"><details><summary>Sync history</summary><table><tr><th>When</th><th>Started by</th><th>Result</th></tr>'+r.log.map(function(l){return '<tr><td>'+esc(l.at)+'</td><td>'+esc(l.dir)+'</td><td>'+esc(l.result)+(l.detail?' <span class="muted">'+esc(l.detail)+'</span>':'')+'</td></tr>'}).join('')+'</table></details></div>';
+ h+='<p class="muted" style="font-size:13px">To fix a difference, correct the email in the app where it is wrong. The next sync shows the result.</p>';
+ $('app').innerHTML=h}
 </script></body></html>
