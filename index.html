@@ -100,7 +100,7 @@ body.wmblur #app{filter:blur(18px)}
 @media print{body>*{display:none!important}body::before{content:"Printing is switched off to protect children's data. Please use the Download PDF button in the app – it adds your name and tracking ID.";display:block;font:16px Arial,sans-serif;padding:40px}}
 </style></head>
 <body>
-<header id="hdr" style="display:none"><img src="logo.png" alt="ERH Tamil School"><div><div class="t">ERH Tamil School</div><div class="s">School app · 2026-27</div></div><div class="sp"></div><span id="who" class="s"></span><button id="ssoB" onclick="ssoGo()" title="Open the ERH Tamil Sangam app – you stay signed in">🏛️ Sangam</button><button onclick="doLogout()">Logout</button></header>
+<header id="hdr" style="display:none"><img src="logo.png" alt="ERH Tamil School"><div><div class="t">ERH Tamil School</div><div class="s">School app · 2026-27</div></div><div class="sp"></div><span id="who" class="s"></span><button id="ssoB" style="display:none" onclick="ssoGo()" title="Open the ERH Tamil Sangam app – you stay signed in">🏛️ Sangam</button><button onclick="doLogout()">Logout</button></header>
 <nav id="nav" style="display:none"></nav>
 <main id="app"><div class="spin">Loading…</div></main>
 <div class="toast" id="toast"></div><div id="bnav"></div><div id="bsheet" onclick="if(event.target===this)bsClose()"></div><div id="topbar"></div><div id="busy"></div><div id="errbar"></div>
@@ -171,7 +171,7 @@ function doLogout(){call('logout',S.token);S.token='';S.data=null;localStorage.r
 
 /* ---------- shell ---------- */
 /* v74b: a remembered date that is already past moves on to the next school Saturday (unless someone picked that past date on purpose) */
-var APPV='2026-12-24c';
+var APPV='2026-12-24d';
 function nextSat(){var t=todayS();return ((S.data&&S.data.dates)||[]).filter(function(x){return x>=t})[0]||S.curDate||S.date}
 /* v75: after 10 min without a tap (or with the phone locked / app in the background) the app
    - reloads itself if a newer version is published,
@@ -245,7 +245,7 @@ function drawPoAv(){var t=todayS(),h='<div class="card"><h2 style="margin:0">�
 function setPoAv(d,a){S.poav[d]=a;drawPoAv();call('setPoAvail',S.token,d,a).then(function(r){S.poav=r.poAvail;if(S.data.pop&&d===S.data.pop.date)S.data.pop=r.pop;toast('Saved')},function(e){toast('⚠️ '+e.message);vPoAv()})}
 function curD(){if(!S.pinD&&S.date&&S.date<todayS()){var n=((S.data&&S.data.dates)||[]).filter(function(x){return x>=todayS()})[0];S.date=n||null}return S.date}
 function load(date){flushAS();var key='erhts_boot';if(date&&!S.pinD&&date<todayS())date=null;
- if(!date&&!S.data){try{var c=JSON.parse(localStorage.getItem(key)||'null');if(c&&c.user){S.data=c;S.date=c.date;$('hdr').style.display='flex';$('who').textContent=c.user.name;fixView(c);nav();render();S.stale=true}}catch(e){}}
+ if(!date&&!S.data){try{var c=JSON.parse(localStorage.getItem(key)||'null');if(c&&c.user){S.data=c;S.date=c.date;$('hdr').style.display='flex';$('who').textContent=c.user.name;var sb=$('ssoB');if(sb)sb.style.display=c.sso?'':'none';fixView(c);nav();render();S.stale=true}}catch(e){}}
  if(!S.data)$('app').innerHTML='<div class="spin">Loading…</div>';
  return call('bootstrap',S.token,date||curD(),{v:APPV,pin:!!S.pinD}).then(function(d){setTimeout(popCheck,2500);var first=!S.data||S.stale;S.curDate=(d.dates||[]).filter(function(x){return x>=todayS()})[0]||S.curDate||d.date;S.data=d;S.date=d.date;S.stale=false;S.rost={};
   try{localStorage.setItem(key,JSON.stringify(d))}catch(e){}
@@ -1501,7 +1501,7 @@ function ssNightly(on){call('syncNightlySet',S.token,on).then(function(r){toast(
 function drawSSync(r){var k=r.counts||{},last=(r.log||[])[0],list=r.list||[];
  var h='<div class="card"><h2 style="margin:0">🔗 Sangam sync</h2><div class="muted">Compares the school families with the ERH Tamil Sangam memberships, by parent email (Gmail dots ignored). Families with the same email in both apps are linked automatically; the others are confirmed by an admin in the Sangam app (Settings → 🔗 School app sync). Names, emails and students are never changed. Only parent emails, parent names, classes, the number of students and the teacher flag are sent – never children\'s names or phone numbers.</div>';
  if(!r.ready)h+='<p class="muted">⚠️ The sync is not set up yet.</p>';
- h+='<div class="row" style="gap:8px;margin-top:10px;align-items:center;flex-wrap:wrap"><button class="btn sm" onclick="ssNow(this)">🔄 Sync now</button>'+(r.nightly?'<button class="btn sec sm" onclick="ssNightly(false)">🌙 Nightly sync: on – switch off</button>':'<button class="btn sec sm" onclick="ssNightly(true)">🌙 Nightly sync: off – switch on (about 2:00)</button>')+'<span class="muted">'+(last?'Last sync: '+esc(last.at)+' · '+esc(last.dir)+' · '+(last.result==='OK'?'✓':'<b style="color:#A8281B">'+esc(last.result)+'</b>'):'Not synced yet')+'</span></div></div>';
+ h+='<div class="row" style="gap:8px;margin-top:10px;align-items:center;flex-wrap:wrap"><button class="btn sm" onclick="ssNow(this)">🔄 Sync now</button>'+(r.nightly?'<button class="btn sec sm" onclick="ssNightly(false)">🌙 Nightly sync: on – switch off</button>':'<button class="btn sec sm" onclick="ssNightly(true)">🌙 Nightly sync: off – switch on (about 2:00)</button>')+'<span class="muted">🔑 One login for both apps: <b>'+(r.sso?'on':'off')+'</b> (switched in the Sangam app → Settings) · </span><span class="muted">'+(last?'Last sync: '+esc(last.at)+' · '+esc(last.dir)+' · '+(last.result==='OK'?'✓':'<b style="color:#A8281B">'+esc(last.result)+'</b>'):'Not synced yet')+'</span></div></div>';
  h+='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:0 0 12px">'+['match','one','name','conflict','none'].map(function(x){return '<div class="card" style="margin:0;padding:10px"><div style="font-size:22px;font-weight:700">'+(k[x]||0)+'</div><div class="muted" style="font-size:13px">'+SSL[x][0]+'</div></div>'}).join('')+'</div>';
  var todo=list.filter(function(x){return x.match!=='match'}),ok=list.filter(function(x){return x.match==='match'});
  var head='<tr><th>Result</th><th>Parents</th><th>Class</th><th>Students</th><th>Sangam ID</th><th>What differs</th></tr>';
