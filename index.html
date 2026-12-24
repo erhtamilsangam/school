@@ -100,12 +100,15 @@ body.wmblur #app{filter:blur(18px)}
 @media print{body>*{display:none!important}body::before{content:"Printing is switched off to protect children's data. Please use the Download PDF button in the app – it adds your name and tracking ID.";display:block;font:16px Arial,sans-serif;padding:40px}}
 </style></head>
 <body>
-<header id="hdr" style="display:none"><img src="logo.png" alt="ERH Tamil School"><div><div class="t">ERH Tamil School</div><div class="s">School app · 2026-27</div></div><div class="sp"></div><span id="who" class="s"></span><button onclick="doLogout()">Logout</button></header>
+<header id="hdr" style="display:none"><img src="logo.png" alt="ERH Tamil School"><div><div class="t">ERH Tamil School</div><div class="s">School app · 2026-27</div></div><div class="sp"></div><span id="who" class="s"></span><button id="ssoB" onclick="ssoGo()" title="Open the ERH Tamil Sangam app – you stay signed in">🏛️ Sangam</button><button onclick="doLogout()">Logout</button></header>
 <nav id="nav" style="display:none"></nav>
 <main id="app"><div class="spin">Loading…</div></main>
 <div class="toast" id="toast"></div><div id="bnav"></div><div id="bsheet" onclick="if(event.target===this)bsClose()"></div><div id="topbar"></div><div id="busy"></div><div id="errbar"></div>
 <script>
 var LOGO="logo.png", S={token:localStorage.getItem('erhts_tok')||'', data:null, view:'home', date:null, roster:null, sid:null};
+/* step 3a: one-time entry ticket from the other app (#sso=…), removed from the address bar at once */
+(function(){var m=location.hash.match(/[#&]sso=([^&]+)/);if(m){S.ssoT=decodeURIComponent(m[1]);try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}})();
+
 var STATUS={P:'Present',L:'Late',A:'Absent',AI:'Absent (informed)',O:'Online'};
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
@@ -168,7 +171,7 @@ function doLogout(){call('logout',S.token);S.token='';S.data=null;localStorage.r
 
 /* ---------- shell ---------- */
 /* v74b: a remembered date that is already past moves on to the next school Saturday (unless someone picked that past date on purpose) */
-var APPV='2026-12-24b';
+var APPV='2026-12-24c';
 function nextSat(){var t=todayS();return ((S.data&&S.data.dates)||[]).filter(function(x){return x>=t})[0]||S.curDate||S.date}
 /* v75: after 10 min without a tap (or with the phone locked / app in the background) the app
    - reloads itself if a newer version is published,
@@ -1197,7 +1200,9 @@ function repAbs(id){var d=$('ad_'+id).value,why=$('ar_'+id).value.trim();if(!d){
 function vPCal(){var d=S.data,today=new Date().toISOString().slice(0,10),ds=d.dates.filter(function(x){return x>=today});
  $('app').innerHTML='<div class="card"><h2>School calendar</h2><p class="muted">Upcoming school Saturdays.</p><table>'+ds.map(function(x){return '<tr><td class="nw">'+fmt(x)+'</td><td>'+(noteOf(x)?'<span class="pill L">📅 '+esc(noteOf(x))+'</span>':'')+'</td></tr>'}).join('')+'</table>'+(ds.length?'':'<p class="muted">No upcoming dates yet.</p>')+'</div>'}
 
-if(S.token)load();else showLogin();
+function ssoGo(){var w=null;try{w=window.open('','_blank')}catch(e){}call('ssoTicket',S.token).then(function(r){if(w&&!w.closed)w.location.href=r.url;else location.href=r.url},function(){if(w)w.close()})}
+function ssoIn(){var st=S.ssoT;S.ssoT='';call('ssoLogin',st).then(function(x){if(x&&x.ok){S.token=x.token;S.data=null;localStorage.setItem('erhts_tok',x.token);localStorage.removeItem('erhts_boot');load()}else if(S.token){load();toast(x&&x.msg||'Sign-in link not valid')}else{showLogin();setTimeout(function(){var m=$('lgm');if(m)m.textContent=x&&x.msg||''},400)}},function(){if(S.token)load();else showLogin()})}
+if(S.ssoT)ssoIn();else if(S.token)load();else showLogin();
 /* ---------- v40 data protection: declaration, reason, tracking ID watermark, PDF, access log ---------- */
 var PROT={ssync:'Sangam sync report',mark:'Attendance sheet',late:'Late arrivals',hwc:'Homework check',stud:'Student list',lib:'Library',dash:'School dashboard',tdash:'My dashboard',alog:'Access log',fam:'Families (Parent Council)',dutyrep:'Contributions per duty'};
 var DASHV={dash:1,tdash:1,fam:1};
