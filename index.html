@@ -171,7 +171,7 @@ function doLogout(){call('logout',S.token);S.token='';S.data=null;localStorage.r
 
 /* ---------- shell ---------- */
 /* v74b: a remembered date that is already past moves on to the next school Saturday (unless someone picked that past date on purpose) */
-var APPV='2026-12-25a';
+var APPV='2026-12-25b';
 function nextSat(){var t=todayS();return ((S.data&&S.data.dates)||[]).filter(function(x){return x>=t})[0]||S.curDate||S.date}
 /* v75: after 10 min without a tap (or with the phone locked / app in the background) the app
    - reloads itself if a newer version is published,
@@ -1201,9 +1201,26 @@ function vPCal(){var d=S.data,today=new Date().toISOString().slice(0,10),ds=d.da
  $('app').innerHTML='<div class="card"><h2>School calendar</h2><p class="muted">Upcoming school Saturdays.</p><table>'+ds.map(function(x){return '<tr><td class="nw">'+fmt(x)+'</td><td>'+(noteOf(x)?'<span class="pill L">📅 '+esc(noteOf(x))+'</span>':'')+'</td></tr>'}).join('')+'</table>'+(ds.length?'':'<p class="muted">No upcoming dates yet.</p>')+'</div>'}
 
 /* v106: Sangam events card on the home screen (admin switch in Reports → Sangam sync: off / admins only / everyone) */
-function sgEvLoad(){if(!$('sgEv'))return;CALLQ=true;call('schoolEvents',S.token).then(function(r){var c=$('sgEv');if(!c)return;if(!r||!r.show||!(r.events||[]).length){c.innerHTML='';return}S.sgEv=r;
+function sgEvLoad(){if(!$('sgEv'))return;CALLQ=true;call('schoolEvents',S.token).then(function(r){var c=$('sgEv');if(!c)return;if(!r||!r.show||!(r.events||[]).length){c.innerHTML='';return}S.sgEv=r;setTimeout(function(){sgPopup(r)},600);
  c.innerHTML='<div class="card"><h3 style="margin:0 0 4px">🎉 Events for Tamil School families'+(r.mode==='admins'?' <span class="pill L" style="font-size:11px">Test – only admins and P&amp;O see this</span>':'')+'</h3><div class="muted" style="font-size:12px;margin-bottom:4px">Organised by ERH Tamil Sangam e.V. – booking and payment in the Sangam app.</div>'+r.events.map(function(e){return '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-top:1px solid #eee"><div><b>'+esc(e.title)+'</b><div class="muted" style="font-size:13px">'+esc(fmt(e.date))+(e.start?' · '+esc(e.start):'')+(e.place?' · '+esc(e.place):'')+'</div></div>'+'<span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">'+(r.staff&&e.phase!=='Scheduled'?'<button class="btn sm sec" onclick="sgBk(\''+esc(e.id)+'\')" title="Who has booked – read only, in the Sangam app">📊 Bookings</button>':'')+(e.phase==='Open'?'<button class="btn sm" onclick="sgReg(\''+esc(e.id)+'\')">Register now</button>':'<span class="muted" style="font-size:12px;text-align:right">'+(e.phase==='Scheduled'?'Registration opens '+esc(String(e.regOpen||'').replace('T',' ')):'Registration closed')+'</span>')+'</span></div>'}).join('')+'</div>'},function(){var c=$('sgEv');if(c)c.innerHTML=''})}
 function sgReg(id){if(S.sgEv&&S.sgEv.sso){var w=null;try{w=window.open('','_blank')}catch(e){}call('ssoTicket',S.token,id).then(function(r){if(w&&!w.closed)w.location.href=r.url;else location.href=r.url},function(){if(w)w.close()})}else window.open('https://erhtamilsangam.github.io/sangam/#ev='+encodeURIComponent(id),'_blank')}
+/* v108: Register-now pop-up – open Tamil School event, family not booked yet. "Later" = ask again tomorrow (this phone),
+   "We're not coming" = stop for this event (all devices); one last reminder in the final 3 days before booking closes. */
+function sgDay(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+function sgLS(k,v){try{if(v===undefined)return localStorage.getItem(k)||'';localStorage.setItem(k,v)}catch(e){return ''}}
+function sgPopup(r){if(!r||!r.mine||S.sgPopShown||!$('sgEv'))return;var t=sgDay();
+ var cand=(r.events||[]).filter(function(e){var m=r.mine[e.id];if(e.phase!=='Open'||!m||m.booked||m.no)return false;
+  var close=e.regClose?String(e.regClose).slice(0,10):'',fin=close&&(new Date(close+'T12:00:00')-new Date(t+'T12:00:00'))/864e5<=3;
+  if(fin&&!sgLS('sgFinal:'+e.id))return true;var l=sgLS('sgLater:'+e.id);return !l||l<t})[0];
+ if(!cand)return;S.sgPopShown=1;S.sgPop=cand;var close=cand.regClose?String(cand.regClose).slice(0,10):'',fin=close&&(new Date(close+'T12:00:00')-new Date(t+'T12:00:00'))/864e5<=3;if(fin)sgLS('sgFinal:'+cand.id,t);
+ openModal('<div style="text-align:center"><div style="font-size:40px">🎉</div><h3 style="margin:4px 0">'+esc(cand.title)+'</h3><div class="muted" style="font-size:14px">'+esc(fmt(cand.date))+(cand.start?' · '+esc(cand.start):'')+(cand.place?'<br>📍 '+esc(cand.place):'')+'</div>'+
+  (fin?'<p style="margin:12px 0 4px;color:#b45309;font-weight:600">⏰ Booking closes '+esc(fmt(close))+' – last reminder</p>':(close?'<p style="margin:12px 0 4px">Booking is open until '+esc(fmt(close))+'.</p>':'<p style="margin:12px 0 4px">Booking is open.</p>'))+
+  '<p class="muted" style="font-size:13px;margin:0 0 14px">Your family has not booked yet. Organised by ERH Tamil Sangam e.V.</p>'+
+  '<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn" onclick="sgPopReg()">Register now</button><button class="btn sec" onclick="sgPopLater()">Later</button></div>'+
+  '<p style="margin:12px 0 0"><a href="#" onclick="sgPopNo();return false" style="font-size:13px">We\'re not coming this time</a></p></div>')}
+function sgPopReg(){var e=S.sgPop;closeModal();sgLS('sgLater:'+e.id,sgDay());sgReg(e.id)}
+function sgPopLater(){sgLS('sgLater:'+S.sgPop.id,sgDay());closeModal();toast('OK – we\'ll remind you another day')}
+function sgPopNo(){var e=S.sgPop;closeModal();call('sgEvAnswer',S.token,e.id,'no').then(function(){toast('Thanks – no more reminders for '+e.title)},function(){})}
 /* v107: read-only school bookings view in the Sangam app, for school admins and P&O */
 function sgBk(id){if(S.sgEv&&S.sgEv.sso){var w=null;try{w=window.open('','_blank')}catch(e){}call('ssoTicket',S.token,id,'sch').then(function(r){if(w&&!w.closed)w.location.href=r.url;else location.href=r.url},function(){if(w)w.close()})}else window.open('https://erhtamilsangam.github.io/sangam/#ev='+encodeURIComponent(id)+'&view=sch','_blank')}
 function sgEvSet(v){call('sgEvSet',S.token,v).then(function(r){drawSSync(r);toast(v==='all'?'Events card: everyone':v==='admins'?'Events card: admins only (test)':'Events card: off')})}
