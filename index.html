@@ -171,7 +171,7 @@ function doLogout(){call('logout',S.token);S.token='';S.data=null;localStorage.r
 
 /* ---------- shell ---------- */
 /* v74b: a remembered date that is already past moves on to the next school Saturday (unless someone picked that past date on purpose) */
-var APPV='2026-12-25d';
+var APPV='2026-12-25e';
 function nextSat(){var t=todayS();return ((S.data&&S.data.dates)||[]).filter(function(x){return x>=t})[0]||S.curDate||S.date}
 /* v75: after 10 min without a tap (or with the phone locked / app in the background) the app
    - reloads itself if a newer version is published,
@@ -1175,7 +1175,7 @@ function vKids(){$('app').innerHTML='<div class="spin">Loading…</div>';call('p
 function kidsPC(){var l=(S.data&&S.data.pcToday)||[];if(!l.length)return '';
  var who=function(x){var n=[];if(x.primary)n.push(esc(x.primary.name));if(x.secondary)n.push(esc(x.secondary.name));(x.more||[]).forEach(function(q){n.push(esc(q.name))});(x.helpers||[]).forEach(function(h){n.push(esc(h.name)+(h.note?' <span class="muted">('+esc(h.note)+')</span>':''))});return n.length?n.join(', '):'<span class="muted">–</span>'};
  return '<div class="card"><h3 style="margin:0 0 6px">👥 Parent Council – '+fmt(S.date)+'</h3><table>'+l.map(function(x){return '<tr><td class="nw" style="vertical-align:top;width:40%">'+(DICON[x.duty]||'•')+' <b>'+esc(x.duty)+'</b></td><td>'+who(x)+'</td></tr>'}).join('')+'</table></div>'}
-function drawKids(){hwSeen(S.pv);var r=S.pv,h='<div class="card"><h2 style="margin:0">Vanakkam 🙏</h2><div class="muted">Your children at ERH Tamil School</div></div>'+feePayBox(r.kids)+calAddCard()+
+function drawKids(){hwSeen(S.pv);var r=S.pv,h='<div class="card"><h2 style="margin:0">Vanakkam 🙏</h2><div class="muted">Your children at ERH Tamil School</div></div><div id="sgEv"></div>'+feePayBox(r.kids)+calAddCard()+
  adminDutyCard()+kidsPC()+'<div class="card" style="background:var(--onb)"><b>🙋 Saturday helpers</b><div class="muted">Every Saturday runs on parents\' help – tea, snacks, floors and more. See where help is needed and sign up in one tap.</div><button class="btn sm" style="margin-top:8px" onclick="go(\'vol\')">🤲 See where help is needed</button></div>';
  r.kids.forEach(function(k){
   h+='<div class="card"><div class="row" style="justify-content:space-between"><div><h2 style="margin:0">'+esc(k.name)+'</h2><div class="muted">'+esc(k.cls)+' · ID '+esc(k.id)+'</div>'+(k.fee?'<div style="margin-top:6px">'+feeTag(k.fee,k.fee.year,true)+'</div>':'')+'</div>'+(k.pct==null?'':'<span class="pill '+(k.pct>=80?'P':k.pct>=60?'L':'A')+'" style="font-size:15px">Attendance '+k.pct+'%</span>')+'</div>';
@@ -1192,7 +1192,7 @@ function drawKids(){hwSeen(S.pv);var r=S.pv,h='<div class="card"><h2 style="marg
   // absence
   h+='<h3 style="margin-top:14px">🙋 Report an absence</h3>'+(k.reported.length?'<div class="muted" style="margin-bottom:4px">Already reported:</div>'+k.reported.map(function(a){return '<div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--ln)"><span>'+fmt(a.date)+(a.reason?' <span class="muted">('+esc(a.reason)+')</span>':'')+'</span>'+(absOpen(a.date)?'<button class="btn sec sm" onclick="cancelAbs(\''+k.id+'\',\''+a.date+'\')">✕ Cancel</button>':'<span class="muted" style="font-size:12px">🔒 ask the teacher</span>')+'</div>'}).join(''):'')+
    '<div class="row" style="margin-top:6px"><select id="ad_'+k.id+'">'+r.upcoming.map(function(d){return '<option value="'+d+'">'+fmt(d)+(r.notes[d]?' – '+esc(r.notes[d]):'')+'</option>'}).join('')+'</select><input id="ar_'+k.id+'" placeholder="Reason (optional)" style="flex:1;min-width:150px"><button class="btn sec" onclick="repAbs(\''+k.id+'\')">Send</button></div></div>'});
- $('app').innerHTML=h}
+ $('app').innerHTML=h;if(S.sgEv)sgEvDraw(S.sgEv);if(!S.sgEvT||Date.now()-S.sgEvT>60000){S.sgEvT=Date.now();sgEvLoad()}}
 function absOpen(d){var n=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Berlin',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date());return n<d+' 09:00'}
 function cancelAbs(id,d){if(!window.confirm('Cancel the reported absence for '+fmt(d)+'? The teacher will expect your child.'))return;call('cancelAbsence',S.token,d,id).then(function(){toast('✅ Absence cancelled');vKids()})}
 function repAbs(id){var d=$('ad_'+id).value,why=$('ar_'+id).value.trim();if(!d){toast('Pick a date');return}
